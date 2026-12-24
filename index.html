@@ -72,7 +72,7 @@ function login(){return new Promise(res=>{const a=firebase.auth(),el=i=>document
  a.onAuthStateChanged(u=>{if(u){el('login').hidden=true;res(firebase.firestore())}})})}
 document.addEventListener('change',async e=>{if(e.target.id!=='imp'||!e.target.files[0])return;
  if(!confirm('저장된 내용을 백업 파일로 덮어쓸까요?'))return;
- try{const d=JSON.parse(await e.target.files[0].text());for(const p in d)await firebase.firestore().doc(p).set(d[p]);alert('불러왔어요.')}catch(x){alert('실패: '+x.message)}e.target.value=''});
+ try{const d=JSON.parse(await e.target.files[0].text());for(const p in d){const r=firebase.firestore().doc(p);await(d[p]===null?r.delete():r.set(d[p]))}alert('불러왔어요.')}catch(x){alert('실패: '+x.message)}e.target.value=''});
 
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const DEF={start:'',rate:40,members:['승진','슬기'],flight:''};
