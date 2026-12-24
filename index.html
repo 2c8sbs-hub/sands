@@ -29,7 +29,11 @@ form{display:grid;gap:8px}form input,form select{background:#2b2d33;width:100%}
 #sheets button[aria-selected=true]{background:var(--ink);color:#111}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
 .kimg:not([src]){display:none!important}#login{position:fixed;inset:0;z-index:50;background:#0b0c0f;display:grid;place-content:center;gap:10px;padding:24px}#login[hidden]{display:none}#login input{width:min(300px,80vw)}
-</style></head><body><div id="login"><input id="em" type="email" placeholder="이메일" autocomplete="username"><input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password"><button class="on" id="go">들어가기</button><small id="lmsg"></small></div><main><nav id="sheets" role="tablist"></nav><div id="empty" class="box sub" hidden></div><div id="y26" hidden><h1>2026</h1><div id="gv" style="margin-top:10px"></div></div><div id="y27" hidden><h1>2027</h1><div id="gv27" style="margin-top:10px"></div></div><div id="wed" hidden><h1>웨딩 준비</h1><div id="wedv"></div><div id="planv"></div></div><div id="home" hidden><h1>거주 일정</h1><div id="homev"></div></div><div id="ed" hidden></div>
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500&display=swap">
+<style>#sheets button[aria-selected=true],.tabs button.on,.chips button.on{background:linear-gradient(180deg,#8b91a6,#5d6377 55%,#4d5265);color:#fff;box-shadow:inset 0 1px 1px -.5px #fff,inset 0 0 0 1.5px #e3e7f5b3,0 6px 18px #0007}
+#dd{position:absolute;top:calc(env(safe-area-inset-top,0px) + 20px);right:22px;text-align:right;color:#fff;font:300 26px/1.35 Outfit,-apple-system,sans-serif;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+#dd span{display:block}#dd span+span{font-size:18px;opacity:.85}</style>
+</head><body><div id="login"><div id="dd"><span id="dd1"></span><span id="dd2"></span></div><input id="em" type="email" placeholder="이메일" autocomplete="username"><input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password"><button class="on" id="go">들어가기</button><small id="lmsg"></small></div><main><nav id="sheets" role="tablist"></nav><div id="empty" class="box sub" hidden></div><div id="y26" hidden><h1>2026</h1><div id="gv" style="margin-top:10px"></div></div><div id="y27" hidden><h1>2027</h1><div id="gv27" style="margin-top:10px"></div></div><div id="wed" hidden><h1>웨딩 준비</h1><div id="wedv"></div><div id="planv"></div></div><div id="home" hidden><h1>거주 일정</h1><div id="homev"></div></div><div id="ed" hidden></div>
 <style>.cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}.col h3{color:#111;border-radius:12px;padding:8px;margin:10px 0 4px;text-align:center;font-size:15px}
 .it{display:block;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid #2b2d33;padding:8px 4px;font-weight:400;font-size:13px;overflow-wrap:anywhere}.it b{display:block;text-align:right;font-size:14px}
 .hm{display:block;width:100%;text-align:left;font-weight:400;border-radius:18px;margin-top:8px}.hm.hl{background:#14333f;box-shadow:inset 4px 0 #7fdbff}.hm b{display:block;color:#7fdbff;font-size:14px}
@@ -225,4 +229,7 @@ function showTrip(k){use(k);panel='';tab='log';filter='all';drawPanel();
  document.querySelectorAll('.kimg').forEach(x=>x.style.display=k==='khh'?'block':'none');header();render()}
 function header(){$('title').innerHTML=`${esc(cfg.year||'2027')}년 어디까지 갈 수 있나요?<br><span style="font-size:14px;color:var(--sub)">${esc(cfg.range||cfg.start||'날짜 미정')}</span><br><span style="font-size:24px">${T.name}</span>`}
 openSheet(0);
-</script></body></html>
+</script><script>(()=>{const n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()),d=(a,b)=>Math.round((b-a)/864e5);
+const p=d(Date.UTC(2025,8,15),t)+1,f=d(t,Date.UTC(2027,4,30));
+document.getElementById('dd1').textContent='D+'+p;document.getElementById('dd2').textContent=f>0?'D-'+(f+1):f===0?'D-DAY':'D+'+(1-f)})()</script>
+</body></html>
