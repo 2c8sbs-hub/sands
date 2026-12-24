@@ -4,7 +4,7 @@
 <meta property="og:title" content="seungjin.seulki">
 <meta name="apple-mobile-web-app-title" content="seungjin.seulki">
 <meta name="claude:search" content="가오슝, 상하이, 다카마쓰 여행의 총무 장부와 일정표입니다. 지출, 환전, 돈 옮기기를 적으면 공금 잔액과 정산 금액을 계산합니다.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
 :root{color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#0b0c0f;--c:#1c1d21;--ink:#f4f4f6;--sub:#9a9ca5}
 *{box-sizing:inherit}body{overflow-anchor:none;margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif}
@@ -33,6 +33,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <style>body #sheets button[aria-selected=true],.tabs button.on,.chips button.on{background:linear-gradient(180deg,#8b91a6,#5d6377 55%,#4d5265);color:#fff;box-shadow:inset 0 1px 1px -.5px #fff,inset 0 0 0 1.5px #e3e7f5b3,0 6px 18px #0007}
 #dd{position:absolute;top:calc(env(safe-area-inset-top,0px) + 20px);right:22px;text-align:right;color:#fff;font:300 26px/1.35 Outfit,-apple-system,sans-serif;letter-spacing:.08em;font-variant-numeric:tabular-nums}
 #dd span{display:block}#dd span+span{font-size:18px;opacity:.85}</style>
+<style>html,body{overflow-x:clip;max-width:100%;overscroll-behavior-x:none}body{touch-action:pan-y}main{overflow-x:clip}input,select,textarea{font-size:16px!important;min-width:0;max-width:100%}body .chips{flex-wrap:wrap;overflow:visible}body .half{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}</style>
 </head><body><div id="login"><div id="dd"><span id="dd1"></span><span id="dd2"></span></div><input id="em" type="email" placeholder="이메일" autocomplete="username"><input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password"><button class="on" id="go">들어가기</button><small id="lmsg"></small></div><main><nav id="sheets" role="tablist"></nav><div id="empty" class="box sub" hidden></div><div id="y26" hidden><h1>2026</h1><div id="gv" style="margin-top:10px"></div></div><div id="y27" hidden><h1>2027</h1><div id="gv27" style="margin-top:10px"></div></div><div id="wed" hidden><h1>웨딩 준비</h1><div id="wedv"></div><div id="planv"></div></div><div id="home" hidden><h1>거주 일정</h1><div id="homev"></div></div><div id="ed" hidden></div>
 <style>.cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}.col h3{color:#111;border-radius:12px;padding:8px;margin:10px 0 4px;text-align:center;font-size:15px}
 .it{display:block;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid #2b2d33;padding:8px 4px;font-weight:400;font-size:13px;overflow-wrap:anywhere}.it b{display:block;text-align:right;font-size:14px}
@@ -184,7 +185,9 @@ SEED.plan=[];
 SEED.gantt=[];
 SEED.gantt27=[];
 const SH={gantt27:{items:[],ready:false},gantt:{items:SEED.gantt,ready:false},plan:{items:SEED.plan,ready:false},wedding:{items:SEED.wedding,ready:false},home:{items:SEED.home,ready:false}};
-function initSheets(){db.doc('sheet/tickets').onSnapshot(s=>{if(s.exists){const d=s.data();document.querySelectorAll('.kimg').forEach((x,i)=>x.src=i?d.b:d.a)}},fail);for(const k in SH){if(!db){SH[k].items=get('sheet_'+k)||SEED[k];SH[k].ready=true;continue}
+const TK={};
+function drawTickets(){const d=TK[tk];document.querySelectorAll('.kimg').forEach((x,i)=>{x.style.display='block';if(d)x.src=i?d.b:d.a;else x.removeAttribute('src')})}
+function initSheets(){for(const [k,p] of [['khh','sheet/tickets'],['tak','sheet/tickets_tak']])db.doc(p).onSnapshot(s=>{TK[k]=s.exists?s.data():null;drawTickets()},fail);for(const k in SH){if(!db){SH[k].items=get('sheet_'+k)||SEED[k];SH[k].ready=true;continue}
  db.doc('sheet/'+k).onSnapshot(s=>{if(s.exists)SH[k].items=s.data().items;if(!s.metadata?.fromCache)SH[k].ready=true;drawSheets()},fail)}drawSheets()}
 function drawPlan(){const l=SH.plan.items,sum=a=>a.reduce((s,x)=>s+x.v,0),col={12:'#ff9b9b',1:'#ffff7d',2:'#b7b7ff'};
  $('planv').innerHTML=`<h3 style="background:#ffff7d;color:#111;text-align:center;border-radius:12px;padding:8px;margin:20px 0 0">지출 예정액</h3>`+[...new Set(l.map(x=>x.m))].sort((a,b)=>a%12-b%12).map(m=>{const g=l.filter(x=>x.m===m);return `<div class="f" style="color:#111;background:${col[m]||'#d6d7dc'};border-radius:10px;padding:6px 12px;margin-top:8px"><b>${m}월</b><b>${won(sum(g))}</b></div>`+g.map(x=>`<button class="it f" style="display:flex" data-e="plan" data-id="${esc(x.id)}"><span>${esc(x.n)}</span><b style="white-space:nowrap">${won(x.v)}</b></button>`).join('')}).join('')+`<button style="width:100%;margin-top:8px" data-e="plan">+ 예정 항목 추가</button><div class="box f"><span class="sub">TOTAL</span><b style="font-size:20px">${won(sum(l))}</b></div>`}
@@ -226,7 +229,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b)
 const titleKhh=$('title').innerHTML,flagEl=document.querySelector('.flag'),flagKhh=flagEl.innerHTML;
 function showTrip(k){use(k);panel='';tab='log';filter='all';drawPanel();
  flagEl.innerHTML=T.flag||flagKhh;flagEl.style.opacity=k==='tak'?.55:1;
- document.querySelectorAll('.kimg').forEach(x=>x.style.display=k==='khh'?'block':'none');header();render()}
+ drawTickets();header();render()}
 function header(){$('title').innerHTML=`${esc(cfg.year||'2027')}년 어디까지 갈 수 있나요?<br><span style="font-size:14px;color:var(--sub)">${esc(cfg.range||cfg.start||'날짜 미정')}</span><br><span style="font-size:24px">${T.name}</span>`}
 openSheet(0);
 </script><script>(()=>{const n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()),d=(a,b)=>Math.round((b-a)/864e5);
