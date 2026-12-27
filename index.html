@@ -238,4 +238,9 @@ openSheet(0);
 </script><script>(()=>{const n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()),d=(a,b)=>Math.round((b-a)/864e5);
 const p=d(Date.UTC(2025,8,15),t)+1,f=d(t,Date.UTC(2027,4,30));
 document.getElementById('dd1').textContent='D+'+p;document.getElementById('dd2').textContent=f>0?'D-'+(f+1):f===0?'D-DAY':'D+'+(1-f)})()</script>
+<script>(()=>{const mine=Date.parse(document.lastModified);
+async function check(){const ed=document.getElementById('ed');if(ed&&!ed.hidden||document.activeElement?.tagName==='INPUT')return;
+ try{const r=await fetch(location.pathname+'?t='+Date.now(),{method:'HEAD',cache:'no-store'}),t=Date.parse(r.headers.get('last-modified'));
+  if(t>mine+2000&&new URLSearchParams(location.search).get('v')!==String(t))location.replace(location.pathname+'?v='+t)}catch(e){}}
+check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})})()</script>
 </body></html>
