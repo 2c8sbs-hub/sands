@@ -216,9 +216,10 @@ function drawCal(){loadHol(calM.getFullYear());const y=calM.getFullYear(),m=calM
  $('cal').innerHTML=`<div class="f" style="align-items:flex-start"><div><h1 style="font-size:22px">${y}년 ${m+1}월</h1><div style="display:flex;gap:6px;margin-top:10px"><button data-mv="-1" aria-label="이전 달">‹</button><button data-mv="0">오늘</button><button data-mv="1" aria-label="다음 달">›</button></div></div>
  <div style="display:grid;gap:6px">${Object.entries(PEN).map(([k,[c,t]])=>`<button data-pen="${k}" aria-pressed="${pen===k}" style="display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:13px;${pen===k?'outline:2px solid '+c:'opacity:.6'}"><i style="width:14px;height:14px;border-radius:50%;border:3px solid ${c}"></i>${t}</button>`).join('')}</div></div>
  <div class="wk" style="margin-top:14px;border:0;min-height:0;text-align:center">${[...'일월화수목금토'].map((d,i)=>`<small style="${i===0?'color:#ff8a80':i===6?'color:#8ab8ff':''}">${d}</small>`).join('')}</div>${weeks}
+ <p style="text-align:center;font-weight:700;margin:8px 0 0">평일 오전 8시 15분 <span style="color:#ff453a">(급)</span>불암산행 기준</p>
  <button class="on" data-ev="" style="width:100%;margin-top:12px">+ 일정 추가</button>
  <div class="box" style="padding:14px 16px"><b style="font-size:16px">이 달의 중요일정</b>${notes.filter(x=>x.m===mkey()).sort((a,b)=>a.id.localeCompare(b.id)).map(x=>`<button class="nt" data-nt="${esc(x.id)}" style="border-left:4px solid ${hex(x.c)}">${esc(x.t)}</button>`).join('')||'<p class="sub" style="margin:8px 0">아직 없어요.</p>'}<button data-nt="" style="width:100%;margin-top:10px">+ 중요일정 추가</button></div>
- <p class="sub">날짜를 누르면 선택한 색의 원이 그려져요. 막대를 누르면 일정을 수정할 수 있어요.</p><p style="text-align:center;font-weight:700;margin:18px 0 0">평일 오전 8시 15분 <span style="color:#ff453a">(급)</span>불암산행 기준</p>`}
+ <p class="sub">날짜를 누르면 선택한 색의 원이 그려져요. 막대를 누르면 일정을 수정할 수 있어요.</p>`}
 function openNote(id){if(!calReady)return;const x=notes.find(i=>i.id===id)||{t:'',c:'#d32752',m:mkey()},ed=$('ed');ed.classList.remove('min');
  ed.innerHTML=`<small>${esc(x.m.replace('-','년 '))}월 중요일정</small><input id="nt_t" placeholder="내용" aria-label="내용" value="${esc(x.t)}">
  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${['#d32752','#3d70e6','#f5bd12','#35a96b','#8b6fe8','#f1a8d8','#6b7080'].map(c=>`<button type="button" class="sw" value="${c}" aria-label="색상 ${c}" style="width:32px;height:32px;padding:0;border-radius:50%;background:${c}"></button>`).join('')}<input type="color" id="nt_c" aria-label="직접 선택" value="${hex(x.c)}" style="width:44px;height:36px;padding:2px"></div>
@@ -264,14 +265,13 @@ function openPlan(id){if(!ready)return;const p=plans.find(x=>x.id===id);if(!p)re
   db.doc(col+'/'+id).set({date,title,time:tval($('ed_sh').value,$('ed_sm').value),end:tval($('ed_eh').value,$('ed_em').value),place:$('pl_p').value.trim(),note:$('pl_n').value.trim()}).catch(fail);ed.hidden=true}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(b)openPlan(b.dataset.pl)});
 // 숙소 정보와 지도
-const LODGE={};let mapOn=false;
+const LODGE={};
 function drawLodge(){const x=LODGE[tk]||{},f=(k,p,t='text')=>`<label style="font-size:13px">${p}<input id="lg_${k}" type="${t}" value="${esc(x[k]||'')}"></label>`,q=x.address||x.name;
- $('lodge').innerHTML=`<div style="display:grid;gap:8px">${f('name','숙소 이름')}${f('address','주소')}<div class="half">${f('in','체크인','date')}${f('out','체크아웃','date')}</div>${f('memo','메모 (예약번호 등)')}<div style="display:flex;gap:8px"><button class="on" style="flex:1" id="lgSave">저장</button><button id="lgMap">📍 위치정보</button></div>${mapOn?(q?`<iframe title="숙소 지도" loading="lazy" style="width:100%;height:300px;border:0;border-radius:16px" src="https://maps.google.com/maps?q=${encodeURIComponent(q)}&hl=ko&z=16&output=embed"></iframe>`:'<small>숙소 이름이나 주소를 저장하면 지도가 나와요.</small>'):''}</div>`;
+ $('lodge').innerHTML=`<div style="display:grid;gap:8px">${f('name','숙소 이름')}${f('address','주소')}<div class="half">${f('in','체크인','date')}${f('out','체크아웃','date')}</div>${f('memo','메모 (예약번호 등)')}<div style="display:flex;gap:8px"><button class="on" style="flex:1" id="lgSave">저장</button></div>${q?`<iframe title="숙소 지도" loading="lazy" style="width:100%;height:300px;border:0;border-radius:16px" src="https://maps.google.com/maps?q=${encodeURIComponent(q)}&hl=ko&z=16&output=embed"></iframe>`:'<small>숙소 이름이나 주소를 저장하면 지도가 나와요.</small>'}</div>`;
  const read=()=>Object.fromEntries(['name','address','in','out','memo'].map(k=>[k,$('lg_'+k).value.trim()]));
  const save=()=>{if(!db)return;LODGE[tk]=read();db.doc('lodge/'+tk).set(LODGE[tk]).catch(fail)};
- $('lgSave').onclick=()=>{save();drawLodge()};
- $('lgMap').onclick=()=>{LODGE[tk]=read();mapOn=!mapOn;drawLodge()}}
-$('lodgeBtn').onclick=()=>{const el=$('lodge');el.hidden=!el.hidden;if(!el.hidden){mapOn=false;drawLodge()}};
+ $('lgSave').onclick=()=>{save();drawLodge()};}
+$('lodgeBtn').onclick=()=>{const el=$('lodge');el.hidden=!el.hidden;if(!el.hidden)drawLodge()};
 function initLodge(){for(const k of ['khh','sha','tak'])db.doc('lodge/'+k).onSnapshot(s=>{LODGE[k]=s.exists?s.data():{};if(k===tk&&!$('lodge').hidden&&!$('lodge').contains(document.activeElement))drawLodge()},fail)}
 // 공휴일 (월력요항 + 매일 갱신되는 특일정보)
 const HOL={},holDone={};
