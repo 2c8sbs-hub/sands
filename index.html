@@ -36,7 +36,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <style>html,body{overflow-x:clip;max-width:100%;overscroll-behavior-x:none}body{touch-action:pan-y}main{overflow-x:clip}input,select,textarea{font-size:16px!important;min-width:0;max-width:100%}body .chips{flex-wrap:wrap;overflow:visible}body .half{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}</style>
 <style>body .hm.hl{background:color-mix(in srgb,var(--c,#7fdbff) 24%,#1c1d21)!important;box-shadow:inset 4px 0 var(--c,#7fdbff)!important}body .hm.hl b{color:var(--c,#7fdbff)}</style>
 <style>#ed.min{cursor:pointer;text-align:center;padding-top:14px}#ed.min>*{display:none!important}#ed.min::after{content:"✎ 작성 중 · 눌러서 펼치기";font-weight:700}</style>
-</head><body><div id="login"><div id="dd"><span id="dd1"></span><span id="dd2"></span></div><input id="em" type="email" placeholder="이메일" autocomplete="username"><input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password"><button class="on" id="go">들어가기</button><small id="lmsg"></small></div><main><nav id="sheets" role="tablist"></nav><div id="empty" class="box sub" hidden></div><div id="y26" hidden><h1>2026</h1><div id="gv" style="margin-top:10px"></div></div><div id="y27" hidden><h1>2027</h1><div id="gv27" style="margin-top:10px"></div></div><div id="wed" hidden><h1>웨딩 준비</h1><div id="wedv"></div><div id="planv"></div></div><div id="home" hidden><h1>거주 일정</h1><div id="homev"></div></div><div id="ed" hidden></div>
+<style>.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px 2px;margin-top:16px;text-align:center}body .cg .cd{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:3px 0;font-weight:500}.cd span{display:inline-grid;place-items:center;width:38px;max-width:100%;aspect-ratio:1;border-radius:50%;border:3px solid transparent}.cd.td span{background:#ffffff24;font-weight:800}body #sheets{grid-template-columns:repeat(4,minmax(0,1fr))}</style>
+</head><body><div id="login"><div id="dd"><span id="dd1"></span><span id="dd2"></span></div><input id="em" type="email" placeholder="이메일" autocomplete="username"><input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password"><button class="on" id="go">들어가기</button><small id="lmsg"></small></div><main><nav id="sheets" role="tablist"></nav><div id="empty" class="box sub" hidden></div><div id="y26" hidden><h1>2026</h1><div id="gv" style="margin-top:10px"></div></div><div id="y27" hidden><h1>2027</h1><div id="gv27" style="margin-top:10px"></div></div><div id="cal" hidden></div><div id="wed" hidden><h1>웨딩 준비</h1><div id="wedv"></div><div id="planv"></div></div><div id="home" hidden><h1>거주 일정</h1><div id="homev"></div></div><div id="ed" hidden></div>
 <style>.cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}.col h3{color:#111;border-radius:12px;padding:8px;margin:10px 0 4px;text-align:center;font-size:15px}
 .it{display:block;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid #2b2d33;padding:8px 4px;font-weight:400;font-size:13px;overflow-wrap:anywhere}.it b{display:block;text-align:right;font-size:14px}
 .hm{display:block;width:100%;text-align:left;font-weight:400;border-radius:18px;margin-top:8px}.hm.hl{background:#14333f;box-shadow:inset 4px 0 #7fdbff}.hm b{display:block;color:#7fdbff;font-size:14px}
@@ -177,10 +178,10 @@ render();
   db.doc('trip/'+(k==='khh'?'config':k)).onSnapshot(s=>{const o={};if(s.exists)o.cfg={...TRIPS[k].def,...s.data()};if(!s.metadata?.fromCache){o.ready=true;$('live').innerHTML='<span style="color:#4fd69c">●</span> 실시간 공유 중'}upd(k,o)},fail);
   for(const n of ['entries','plans'])db.collection(n+sfx).onSnapshot(s=>upd(k,{[n]:s.docs.map(d=>({...d.data(),id:d.id}))}),fail)}
 })();
-const SHEETS=['가오슝여행','2026','거주','웨딩준비','신혼여행','자산','부동산','상하이여행','다카마쓰여행','2027'];
+const SHEETS=['가오슝여행','2026','거주','웨딩준비','신혼여행','자산','부동산','상하이여행','다카마쓰여행','2027','달력'];
 function openSheet(i){$('ed').hidden=true;$('sheets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',+b.dataset.sheet===i));
- const k={0:'khh',7:'sha',8:'tak'}[i];$('khh').hidden=!k;$('empty').hidden=!!k||i===1||i===2||i===3||i===9;$('y27').hidden=i!==9;$('y26').hidden=i!==1;$('wed').hidden=i!==3;$('home').hidden=i!==2;if(k)showTrip(k);$('empty').textContent=SHEETS[i]+' 탭은 아직 비어 있어요.';document.body.style.minHeight='';scrollTo(0,0)}
-$('sheets').innerHTML=[0,1,9,2,3,4,5,6,7,8].map(i=>`<button role="tab" data-sheet="${i}">${SHEETS[i]}</button>`).join('');
+ const k={0:'khh',7:'sha',8:'tak'}[i];$('khh').hidden=!k;$('empty').hidden=!!k||i===1||i===2||i===3||i===9||i===10;$('cal').hidden=i!==10;if(i===10)drawCal();$('y27').hidden=i!==9;$('y26').hidden=i!==1;$('wed').hidden=i!==3;$('home').hidden=i!==2;if(k)showTrip(k);$('empty').textContent=SHEETS[i]+' 탭은 아직 비어 있어요.';document.body.style.minHeight='';scrollTo(0,0)}
+$('sheets').innerHTML=[0,1,9,10,2,3,4,5,6,7,8].map(i=>`<button role="tab" data-sheet="${i}">${SHEETS[i]}</button>`).join('');
 $('sheets').onclick=e=>{const b=e.target.closest('button');if(b)openSheet(+b.dataset.sheet)};
 const SEED={wedding:[],home:[]};
 SEED.plan=[];
@@ -189,7 +190,22 @@ SEED.gantt27=[];
 const SH={gantt27:{items:[],ready:false},gantt:{items:SEED.gantt,ready:false},plan:{items:SEED.plan,ready:false},wedding:{items:SEED.wedding,ready:false},home:{items:SEED.home,ready:false}};
 const TK={};
 function drawTickets(){const d=TK[tk];document.querySelectorAll('.kimg').forEach((x,i)=>{x.style.display='block';if(d)x.src=i?d.b:d.a;else x.removeAttribute('src')})}
-function initSheets(){for(const [k,p] of [['khh','sheet/tickets'],['tak','sheet/tickets_tak'],['sha','sheet/tickets_sha']])db.doc(p).onSnapshot(s=>{TK[k]=s.exists?s.data():null;drawTickets()},fail);for(const k in SH){if(!db){SH[k].items=get('sheet_'+k)||SEED[k];SH[k].ready=true;continue}
+const PEN={r:['#ff5a52','자력 출근'],b:['#4d9bff','드랍 가능'],y:['#ffd23f','함께 출근']};
+let pen='r',marks={},calReady=false,calM=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+function drawCal(){const y=calM.getFullYear(),m=calM.getMonth(),now=today();
+ $('cal').innerHTML=`<div class="f" style="align-items:flex-start"><div><h1 style="font-size:22px">${y}년 ${m+1}월</h1><div style="display:flex;gap:6px;margin-top:10px"><button data-mv="-1" aria-label="이전 달">‹</button><button data-mv="0">오늘</button><button data-mv="1" aria-label="다음 달">›</button></div></div>
+ <div style="display:grid;gap:6px">${Object.entries(PEN).map(([k,[c,t]])=>`<button data-pen="${k}" aria-pressed="${pen===k}" style="display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:13px;${pen===k?'outline:2px solid '+c:'opacity:.6'}"><i style="width:14px;height:14px;border-radius:50%;border:3px solid ${c}"></i>${t}</button>`).join('')}</div></div>
+ <div class="cg">${[...'일월화수목금토'].map((d,i)=>`<small style="${i===0?'color:#ff8a80':i===6?'color:#8ab8ff':''}">${d}</small>`).join('')}${'<span></span>'.repeat(new Date(y,m,1).getDay())}${Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>{const k=`${y}-${String(m+1).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`,c=PEN[marks[k]];return `<button class="cd${k===now?' td':''}" data-day="${k}" aria-label="${k}${c?' '+c[1]:''}"><span style="${c?'border-color:'+c[0]:''}">${i+1}</span></button>`}).join('')}</div>
+ <p class="sub">색을 고른 뒤 날짜를 누르면 원이 그려지고, 같은 색으로 다시 누르면 지워져요.</p>`}
+let calBound=false;
+function initCal(){db.collection('cal').onSnapshot(s=>{marks={};s.docs.forEach(d=>marks[d.id]=d.data().c);if(!s.metadata?.fromCache)calReady=true;drawCal()},fail);
+ if(calBound)return;calBound=true;
+ $('cal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.pen)pen=d.pen;
+  else if(d.mv!==undefined)calM=d.mv==='0'?new Date(new Date().getFullYear(),new Date().getMonth(),1):new Date(calM.getFullYear(),calM.getMonth()+ +d.mv,1);
+  else if(d.day){if(!calReady)return;const r=db.doc('cal/'+d.day);if(marks[d.day]===pen){delete marks[d.day];r.delete().catch(fail)}else{marks[d.day]=pen;r.set({c:pen}).catch(fail)}}
+  drawCal()})}
+function initSheets(){initCal();for(const [k,p] of [['khh','sheet/tickets'],['tak','sheet/tickets_tak'],['sha','sheet/tickets_sha']])db.doc(p).onSnapshot(s=>{TK[k]=s.exists?s.data():null;drawTickets()},fail);for(const k in SH){if(!db){SH[k].items=get('sheet_'+k)||SEED[k];SH[k].ready=true;continue}
  db.doc('sheet/'+k).onSnapshot(s=>{if(s.exists)SH[k].items=s.data().items;if(!s.metadata?.fromCache)SH[k].ready=true;drawSheets()},fail)}drawSheets()}
 function drawPlan(){const l=SH.plan.items,sum=a=>a.reduce((s,x)=>s+x.v,0),col={12:'#ff9b9b',1:'#ffff7d',2:'#b7b7ff'};
  $('planv').innerHTML=`<h3 style="background:#ffff7d;color:#111;text-align:center;border-radius:12px;padding:8px;margin:20px 0 0">지출 예정액</h3>`+[...new Set(l.map(x=>x.m))].sort((a,b)=>a%12-b%12).map(m=>{const g=l.filter(x=>x.m===m);return `<div class="f" style="color:#111;background:${col[m]||'#d6d7dc'};border-radius:10px;padding:6px 12px;margin-top:8px"><b>${m}월</b><b>${won(sum(g))}</b></div>`+g.map(x=>`<button class="it f" style="display:flex" data-e="plan" data-id="${esc(x.id)}"><span>${esc(x.n)}</span><b style="white-space:nowrap">${won(x.v)}</b></button>`).join('')}).join('')+`<button style="width:100%;margin-top:8px" data-e="plan">+ 예정 항목 추가</button><div class="box f"><span class="sub">TOTAL</span><b style="font-size:20px">${won(sum(l))}</b></div>`}
