@@ -38,6 +38,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <style>#ed.min{cursor:pointer;text-align:center;padding-top:14px}#ed.min>*{display:none!important}#ed.min::after{content:"✎ 작성 중 · 눌러서 펼치기";font-weight:700}</style>
 <style>.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px 2px;margin-top:16px;text-align:center}body .cg .cd{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:3px 0;font-weight:500}.cd span{display:inline-grid;place-items:center;width:38px;max-width:100%;aspect-ratio:1;border-radius:50%;border:3px solid transparent}.cd.td span{background:#ffffff24;font-weight:800}body #sheets{grid-template-columns:repeat(4,minmax(0,1fr))}</style>
 <style>.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:min-content;gap:3px 2px;align-content:start;min-height:74px;border-top:1px solid #2b2d33;padding:4px 0}body .wk .cd{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;border-radius:0}.wk .cd span{width:32px}.wk .cd.out{opacity:.35}body .wk .bar{border-radius:5px;padding:2px 4px;font-size:11px;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;line-height:1.5}</style>
+<style>body .nt{display:block;width:100%;text-align:left;margin-top:8px;border-radius:10px;font-weight:500;overflow-wrap:anywhere}</style>
 </head><body><div id="login"><div id="dd"><span id="dd1"></span><span id="dd2"></span></div><input id="em" type="email" placeholder="이메일" autocomplete="username"><input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password"><button class="on" id="go">들어가기</button><small id="lmsg"></small></div><main><nav id="sheets" role="tablist"></nav><div id="empty" class="box sub" hidden></div><div id="y26" hidden><h1>2026</h1><div id="gv" style="margin-top:10px"></div></div><div id="y27" hidden><h1>2027</h1><div id="gv27" style="margin-top:10px"></div></div><div id="cal" hidden></div><div id="wed" hidden><h1>웨딩 준비</h1><div id="wedv"></div><div id="planv"></div></div><div id="home" hidden><h1>거주 일정</h1><div id="homev"></div></div><div id="ed" hidden></div>
 <style>.cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}.col h3{color:#111;border-radius:12px;padding:8px;margin:10px 0 4px;text-align:center;font-size:15px}
 .it{display:block;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid #2b2d33;padding:8px 4px;font-weight:400;font-size:13px;overflow-wrap:anywhere}.it b{display:block;text-align:right;font-size:14px}
@@ -182,7 +183,7 @@ render();
 const SHEETS=['가오슝여행','2026','거주','웨딩준비','신혼여행','자산','부동산','상하이여행','다카마쓰여행','2027','달력'];
 function openSheet(i){$('ed').hidden=true;$('sheets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',+b.dataset.sheet===i));
  const k={0:'khh',7:'sha',8:'tak'}[i];$('khh').hidden=!k;$('empty').hidden=!!k||i===1||i===2||i===3||i===9||i===10;$('cal').hidden=i!==10;if(i===10)drawCal();$('y27').hidden=i!==9;$('y26').hidden=i!==1;$('wed').hidden=i!==3;$('home').hidden=i!==2;if(k)showTrip(k);$('empty').textContent=SHEETS[i]+' 탭은 아직 비어 있어요.';document.body.style.minHeight='';scrollTo(0,0)}
-$('sheets').innerHTML=[0,1,9,10,2,3,4,5,6,7,8].map(i=>`<button role="tab" data-sheet="${i}">${SHEETS[i]}</button>`).join('');
+$('sheets').innerHTML=[10,9,1,3,4,5,6,2,0,7,8].map(i=>`<button role="tab" data-sheet="${i}">${SHEETS[i]}</button>`).join('');
 $('sheets').onclick=e=>{const b=e.target.closest('button');if(b)openSheet(+b.dataset.sheet)};
 const SEED={wedding:[],home:[]};
 SEED.plan=[];
@@ -197,7 +198,8 @@ let pen='r',marks={},calReady=false,calM=new Date(new Date().getFullYear(),new D
 function autoMark(k){const [y,m,d]=k.split('-').map(Number),t=Date.UTC(y,m-1,d),n=Math.round((t-Date.UTC(2027,0,5))/864e5),w=new Date(t).getUTCDay();
  return n>=0&&k<='2027-03-31'&&n%6<2&&w>0&&w<6?'b':undefined}
 const eff=k=>marks[k]??autoMark(k);
-let evs=[];
+let evs=[],notes=[];
+const mkey=()=>`${calM.getFullYear()}-${String(calM.getMonth()+1).padStart(2,'0')}`;
 const iso=t=>new Date(t).toISOString().slice(0,10),hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#3d70e6';
 const ink=c=>{const n=parseInt(hex(c).slice(1),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>150?'#111':'#fff'};
 function drawCal(){const y=calM.getFullYear(),m=calM.getMonth(),now=today(),first=Date.UTC(y,m,1),lead=new Date(first).getUTCDay(),n=Math.ceil((lead+new Date(y,m+1,0).getDate())/7);
@@ -213,7 +215,18 @@ function drawCal(){const y=calM.getFullYear(),m=calM.getMonth(),now=today(),firs
  <div style="display:grid;gap:6px">${Object.entries(PEN).map(([k,[c,t]])=>`<button data-pen="${k}" aria-pressed="${pen===k}" style="display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:13px;${pen===k?'outline:2px solid '+c:'opacity:.6'}"><i style="width:14px;height:14px;border-radius:50%;border:3px solid ${c}"></i>${t}</button>`).join('')}</div></div>
  <div class="wk" style="margin-top:14px;border:0;min-height:0;text-align:center">${[...'일월화수목금토'].map((d,i)=>`<small style="${i===0?'color:#ff8a80':i===6?'color:#8ab8ff':''}">${d}</small>`).join('')}</div>${weeks}
  <button class="on" data-ev="" style="width:100%;margin-top:12px">+ 일정 추가</button>
+ <div class="box" style="padding:14px 16px"><b style="font-size:16px">이 달의 중요일정</b>${notes.filter(x=>x.m===mkey()).sort((a,b)=>a.id.localeCompare(b.id)).map(x=>`<button class="nt" data-nt="${esc(x.id)}" style="border-left:4px solid ${hex(x.c)}">${esc(x.t)}</button>`).join('')||'<p class="sub" style="margin:8px 0">아직 없어요.</p>'}<button data-nt="" style="width:100%;margin-top:10px">+ 중요일정 추가</button></div>
  <p class="sub">날짜를 누르면 선택한 색의 원이 그려져요. 막대를 누르면 일정을 수정할 수 있어요.</p>`}
+function openNote(id){if(!calReady)return;const x=notes.find(i=>i.id===id)||{t:'',c:'#d32752',m:mkey()},ed=$('ed');ed.classList.remove('min');
+ ed.innerHTML=`<small>${esc(x.m.replace('-','년 '))}월 중요일정</small><input id="nt_t" placeholder="내용" aria-label="내용" value="${esc(x.t)}">
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${['#d32752','#3d70e6','#f5bd12','#35a96b','#8b6fe8','#f1a8d8','#6b7080'].map(c=>`<button type="button" class="sw" value="${c}" aria-label="색상 ${c}" style="width:32px;height:32px;padding:0;border-radius:50%;background:${c}"></button>`).join('')}<input type="color" id="nt_c" aria-label="직접 선택" value="${hex(x.c)}" style="width:44px;height:36px;padding:2px"></div>
+ <div style="display:flex;gap:8px"><button class="on" style="flex:1" id="ntSave">저장</button>${id?'<button id="ntDel">삭제</button>':''}<button id="ntX">닫기</button></div>`;
+ ed.hidden=false;
+ const mark=()=>ed.querySelectorAll('.sw').forEach(s=>s.style.outline=s.value===$('nt_c').value?'3px solid #fff':'none');
+ ed.querySelectorAll('.sw').forEach(s=>s.onclick=()=>{$('nt_c').value=s.value;mark()});$('nt_c').oninput=mark;mark();
+ $('ntX').onclick=()=>ed.hidden=true;
+ if(id)$('ntDel').onclick=()=>{db.doc('calnote/'+id).delete().catch(fail);ed.hidden=true};
+ $('ntSave').onclick=()=>{const t=$('nt_t').value.trim();if(!t)return;db.doc('calnote/'+(id||'n'+Date.now().toString(36))).set({m:x.m,t,c:$('nt_c').value}).catch(fail);ed.hidden=true}}
 function openEv(id){if(!calReady)return;const x=evs.find(i=>i.id===id)||{t:'',s:today(),e:today(),c:'#3d70e6'},ed=$('ed');ed.classList.remove('min');
  ed.innerHTML=`<input id="ev_t" placeholder="일정 이름" aria-label="일정 이름" value="${esc(x.t)}"><div class="half"><label style="font-size:13px">시작<input type="date" id="ev_s" value="${esc(x.s)}"></label><label style="font-size:13px">끝<input type="date" id="ev_e" value="${esc(x.e)}"></label></div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${['#d32752','#3d70e6','#f5bd12','#35a96b','#8b6fe8','#f1a8d8','#6b7080'].map(c=>`<button type="button" class="sw" value="${c}" aria-label="색상 ${c}" style="width:32px;height:32px;padding:0;border-radius:50%;background:${c}"></button>`).join('')}<input type="color" id="ev_c" aria-label="직접 선택" value="${hex(x.c)}" style="width:44px;height:36px;padding:2px"></div>
@@ -227,10 +240,11 @@ function openEv(id){if(!calReady)return;const x=evs.find(i=>i.id===id)||{t:'',s:
  $('evSave').onclick=()=>{const t=$('ev_t').value.trim(),s=$('ev_s').value,e=$('ev_e').value;if(!t||!s||!e||e<s)return;
   db.doc('calev/'+(id||'v'+Date.now().toString(36))).set({t,s,e,c:$('ev_c').value}).catch(fail);calM=new Date(+s.slice(0,4),+s.slice(5,7)-1,1);ed.hidden=true;drawCal()}}
 let calBound=false;
-function initCal(){db.collection('calev').onSnapshot(s=>{evs=s.docs.map(d=>({...d.data(),id:d.id}));drawCal()},fail);db.collection('cal').onSnapshot(s=>{marks={};s.docs.forEach(d=>marks[d.id]=d.data().c);if(!s.metadata?.fromCache)calReady=true;drawCal()},fail);
+function initCal(){db.collection('calnote').onSnapshot(s=>{notes=s.docs.map(d=>({...d.data(),id:d.id}));drawCal()},fail);db.collection('calev').onSnapshot(s=>{evs=s.docs.map(d=>({...d.data(),id:d.id}));drawCal()},fail);db.collection('cal').onSnapshot(s=>{marks={};s.docs.forEach(d=>marks[d.id]=d.data().c);if(!s.metadata?.fromCache)calReady=true;drawCal()},fail);
  if(calBound)return;calBound=true;
  $('cal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.ev!==undefined)return openEv(d.ev);
+  if(d.nt!==undefined)return openNote(d.nt);
   if(d.pen)pen=d.pen;
   else if(d.mv!==undefined)calM=d.mv==='0'?new Date(new Date().getFullYear(),new Date().getMonth(),1):new Date(calM.getFullYear(),calM.getMonth()+ +d.mv,1);
   else if(d.day){if(!calReady)return;const r=db.doc('cal/'+d.day);const v=eff(d.day)!==pen?pen:autoMark(d.day)?'n':null;if(v){marks[d.day]=v;r.set({c:v}).catch(fail)}else{delete marks[d.day];r.delete().catch(fail)}}
@@ -285,7 +299,7 @@ function showTrip(k){use(k);panel='';tab='log';filter='all';drawPanel();
  flagEl.innerHTML=T.flag||flagKhh;flagEl.style.opacity=k==='tak'?.55:1;
  drawTickets();header();render()}
 function header(){$('title').innerHTML=`${esc(cfg.year||'2027')}년 어디까지 갈 수 있나요?<br><span style="font-size:14px;color:var(--sub)">${esc(cfg.range||cfg.start||'날짜 미정')}</span><br><span style="font-size:24px">${T.name}</span>`}
-openSheet(0);
+openSheet(10);
 </script><script>(()=>{const n=new Date(),t=Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()),d=(a,b)=>Math.round((b-a)/864e5);
 const p=d(Date.UTC(2025,8,15),t)+1,f=d(t,Date.UTC(2027,4,30));
 document.getElementById('dd1').textContent='D+'+p;document.getElementById('dd2').textContent=f>0?'D-'+(f+1):f===0?'D-DAY':'D+'+(1-f)})()</script>
@@ -300,10 +314,19 @@ check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)ch
 <script>(()=>{const ed=document.getElementById('ed');
 document.addEventListener('pointerup',e=>{if(!ed.hidden&&!ed.contains(e.target))ed.classList.add('min')});
 ed.addEventListener('click',e=>{if(ed.classList.contains('min')){e.preventDefault();e.stopPropagation();ed.classList.remove('min')}},true)})()</script>
-<script>(()=>{const el=document.getElementById('cal');let x,y,swiped=0;
-el.addEventListener('touchstart',e=>{if(e.touches.length===1){x=e.touches[0].clientX;y=e.touches[0].clientY}else x=null},{passive:true});
-el.addEventListener('touchend',e=>{if(x==null)return;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;x=null;
- if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;swiped=Date.now();
- calM=new Date(calM.getFullYear(),calM.getMonth()+(dx<0?1:-1),1);drawCal()},{passive:true});
-el.addEventListener('click',e=>{if(Date.now()-swiped<350){e.stopPropagation();e.preventDefault()}},true)})()</script>
+<script>(()=>{const el=document.getElementById('cal'),ease='cubic-bezier(.22,.8,.24,1)';let x,y,dx=0,drag=null,busy=false,swiped=0;
+const ms=t=>matchMedia('(prefers-reduced-motion:reduce)').matches?0:t;
+el.addEventListener('touchstart',e=>{drag=null;dx=0;x=!busy&&e.touches.length===1?e.touches[0].clientX:null;if(x!=null)y=e.touches[0].clientY},{passive:true});
+el.addEventListener('touchmove',e=>{if(x==null)return;const mx=e.touches[0].clientX-x,my=e.touches[0].clientY-y;
+ if(drag===null&&Math.abs(mx)+Math.abs(my)>10)drag=Math.abs(mx)>Math.abs(my)*1.3;
+ if(drag){dx=mx;el.style.transform=`translateX(${dx*.85}px)`;el.style.opacity=1-Math.min(.45,Math.abs(dx)/600)}},{passive:true});
+async function end(cancel){if(x==null)return;x=null;if(!drag)return;swiped=Date.now();busy=true;
+ const from={transform:el.style.transform||'none',opacity:el.style.opacity||1},rest={transform:'translateX(0)',opacity:1};el.style.transform=el.style.opacity='';
+ try{if(cancel||Math.abs(dx)<50){await el.animate([from,rest],{duration:ms(260),easing:ease}).finished}
+  else{const d=dx<0?-1:1;await el.animate([from,{transform:`translateX(${d*45}%)`,opacity:0}],{duration:ms(180),easing:'ease-in',fill:'forwards'}).finished;
+   calM=new Date(calM.getFullYear(),calM.getMonth()-d,1);drawCal();el.getAnimations().forEach(a=>a.cancel());
+   await el.animate([{transform:`translateX(${-d*45}%)`,opacity:0},rest],{duration:ms(380),easing:ease}).finished}}
+ finally{busy=false}}
+el.addEventListener('touchend',()=>end(false),{passive:true});el.addEventListener('touchcancel',()=>end(true),{passive:true});
+el.addEventListener('click',e=>{if(Date.now()-swiped<400){e.stopPropagation();e.preventDefault()}},true)})()</script>
 </body></html>
