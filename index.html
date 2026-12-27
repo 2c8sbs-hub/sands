@@ -39,6 +39,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <style>.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px 2px;margin-top:16px;text-align:center}body .cg .cd{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:3px 0;font-weight:500}.cd span{display:inline-grid;place-items:center;width:38px;max-width:100%;aspect-ratio:1;border-radius:50%;border:3px solid transparent}.cd.td span{background:#ffffff24;font-weight:800}body #sheets{grid-template-columns:repeat(4,minmax(0,1fr))}</style>
 <style>.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:min-content;gap:3px 2px;align-content:start;min-height:74px;border-top:1px solid #2b2d33;padding:4px 0}body .wk .cd{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;border-radius:0}.wk .cd span{width:32px}.wk .cd.out{opacity:.35}body .wk .bar{border-radius:5px;padding:2px 4px;font-size:11px;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;line-height:1.5}</style>
 <style>body .nt{display:block;width:100%;text-align:left;margin-top:8px;border-radius:10px;font-weight:500;overflow-wrap:anywhere}</style>
+<style>.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.trio button{padding:8px 4px;font-size:13px}body .pl{display:block;width:100%;text-align:left;border-radius:18px;margin-top:8px;background:#1c1d21;font-weight:400;overflow-wrap:anywhere}.hn{display:block;font-size:9px;line-height:1.1;color:#ff6b61;font-weight:500;white-space:nowrap;overflow:hidden}</style>
 </head><body><div id="login"><div id="dd"><span id="dd1"></span><span id="dd2"></span></div><input id="em" type="email" placeholder="이메일" autocomplete="username"><input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password"><button class="on" id="go">들어가기</button><small id="lmsg"></small></div><main><nav id="sheets" role="tablist"></nav><div id="empty" class="box sub" hidden></div><div id="y26" hidden><h1>2026</h1><div id="gv" style="margin-top:10px"></div></div><div id="y27" hidden><h1>2027</h1><div id="gv27" style="margin-top:10px"></div></div><div id="cal" hidden></div><div id="wed" hidden><h1>웨딩 준비</h1><div id="wedv"></div><div id="planv"></div></div><div id="home" hidden><h1>거주 일정</h1><div id="homev"></div></div><div id="ed" hidden></div>
 <style>.cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}.col h3{color:#111;border-radius:12px;padding:8px;margin:10px 0 4px;text-align:center;font-size:15px}
 .it{display:block;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid #2b2d33;padding:8px 4px;font-weight:400;font-size:13px;overflow-wrap:anywhere}.it b{display:block;text-align:right;font-size:14px}
@@ -66,7 +67,8 @@ button.on,#sheets button[aria-selected=true]{background:linear-gradient(180deg,#
 <div class="f" style="border-top:1px solid #3a3b40;padding-top:14px"><div id="mine" style="display:grid;grid-template-columns:auto auto;gap:4px 10px;align-items:baseline;justify-content:start;font-size:18px;line-height:26px;text-align:left;font-variant-numeric:tabular-nums"></div><div style="text-align:right"><div class="sub"><span id="unit">내 환율 · 1대만달러</span></div><b style="font-size:20px" id="rate"></b></div></div></div>
 <div class="box half"><div><span class="sub">총 지출</span><b id="total"></b></div><div><span class="sub">1인당</span><b id="per"></b></div></div>
 <div class="box tabs" id="tabs"></div>
-<div class="half" style="margin-top:14px"><div class="box f" style="margin:0;padding:14px 18px"><span class="sub" id="dlabel">여행까지</span><b style="font-size:20px" id="dday"></b></div><button data-a="flight">✈️ 출발기 정보</button></div>
+<div class="trio"><div class="box" style="margin:0;padding:8px 4px;text-align:center"><span class="sub" id="dlabel" style="display:block">여행까지</span><b style="font-size:20px;display:block" id="dday"></b></div><button data-a="flight">✈️ 출발기 정보</button><button id="lodgeBtn">🏨 숙소 정보</button></div>
+<div id="lodge" class="box" hidden></div>
 <div class="box" id="ticket"><div class="sub" id="finfo" style="margin-bottom:12px"></div><img class="kimg" alt="항공권" style="display:block;width:100%"><img class="kimg" alt="항공권" style="display:block;width:100%;border-top:1px solid #3a3b40;margin-top:16px;padding-top:16px"></div>
 <div class="chips" id="chips"></div>
 <div id="wpanel"></div>
@@ -109,7 +111,7 @@ const line=(a,b)=>`<div class="card f"><span>${a}</span><span class="amt">${b}</
 const del=(c,id)=>`<button class="del" data-del="${c}/${esc(id)}">삭제</button>`;
 function view(){const c=calc();
  if(tab==='settle')return '<h3>보낼 돈</h3>'+(settle(c.b).map(([a,b,v])=>line(`${esc(a)} → ${esc(b)}`,won(v))).join('')||'<p class="sub">정산할 금액이 없어요.</p>')+'<h3>개인별 잔액 (+ 받을 돈)</h3>'+c.b.map((v,i)=>line(esc(cfg.members[i]),won(v))).join('')+'<p class="sub">“공금”은 총무가 보관 중인 돈입니다. 환율 차이는 공금에 남습니다.</p>';
- if(tab==='plan')return '<form class="box" data-f="plan"><input type="date" name="date" required aria-label="날짜" value="'+esc(cfg.start)+'"><input type="time" name="time" aria-label="시간"><input name="title" placeholder="할 일·장소" required><button class="on">일정 추가</button></form>'+[...plans].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(p=>line(`<small>${esc(p.date)} ${esc(p.time)}${p.end?'–'+esc(p.end):''}</small><br><b>${esc(p.title)}</b>${p.place?' · '+esc(p.place):''}${p.note?`<br><small>${esc(p.note)}</small>`:''}`,del(path('plans'),p.id))).join('');
+ if(tab==='plan')return '<form class="box" data-f="plan"><input type="date" name="date" required aria-label="날짜" value="'+esc(cfg.start)+'">'+tsel('s','','시작')+tsel('e','','끝 (선택)')+'<input name="title" placeholder="할 일·장소" required><button class="on">일정 추가</button></form>'+[...plans].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(p=>`<button class="pl" data-pl="${esc(p.id)}"><small>${esc(p.date)} ${esc(p.time)}${p.end?' ~ '+esc(p.end):''}</small><br><b>${esc(p.title)}</b>${p.place?' · '+esc(p.place):''}${p.note?`<br><small>${esc(p.note)}</small>`:''}</button>`).join('');
  let h='',day='';
  const list=entries.filter(e=>filter==='all'||e.type===filter).sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at);
  for(const e of list){
@@ -158,7 +160,7 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t
  if(d.del&&ready){
   if(db)db.doc(d.del).delete().catch(fail);else{const id=d.del.split('/')[1];entries=entries.filter(x=>x.id!==id);plans=plans.filter(x=>x.id!==id);local();render()}}});
 document.addEventListener('submit',ev=>{ev.preventDefault();if(!ready)return;const f=ev.target,fd=new FormData(f),o=Object.fromEntries(fd),id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
- if(f.dataset.f==='plan'){save('plans',id,o);f.title.value='';f.title.blur();render();return}
+ if(f.dataset.f==='plan'){o.time=tval(o.sh,o.sm);o.end=tval(o.eh,o.em);delete o.sh;delete o.sm;delete o.eh;delete o.em;save('plans',id,o);f.title.value='';f.title.blur();render();return}
  if(f.dataset.f==='cfg'){const members=o.members.split(',').map(x=>x.trim()).filter(Boolean);
   const max=Math.max(-1,...entries.flatMap(e=>e.type==='exp'?[...e.for,e.pay==='cash'||e.pay==='bank'?-1:+e.pay]:e.type==='move'?[e.from]:[]));
   if(members.length<=max||!members.length){alertMsg(f,'내역에 있는 사람은 뺄 수 없어요. 이름만 바꿔 주세요.');return}
@@ -202,10 +204,10 @@ let evs=[],notes=[];
 const mkey=()=>`${calM.getFullYear()}-${String(calM.getMonth()+1).padStart(2,'0')}`;
 const iso=t=>new Date(t).toISOString().slice(0,10),hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#3d70e6';
 const ink=c=>{const n=parseInt(hex(c).slice(1),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>150?'#111':'#fff'};
-function drawCal(){const y=calM.getFullYear(),m=calM.getMonth(),now=today(),first=Date.UTC(y,m,1),lead=new Date(first).getUTCDay(),n=Math.ceil((lead+new Date(y,m+1,0).getDate())/7);
+function drawCal(){loadHol(calM.getFullYear());const y=calM.getFullYear(),m=calM.getMonth(),now=today(),first=Date.UTC(y,m,1),lead=new Date(first).getUTCDay(),n=Math.ceil((lead+new Date(y,m+1,0).getDate())/7);
  let weeks='';
  for(let w=0;w<n;w++){const days=Array.from({length:7},(_,i)=>iso(first+(w*7+i-lead)*864e5));
-  let cells=days.map((k,i)=>{const c=PEN[eff(k)];return `<button class="cd${k===now?' td':''}${+k.slice(5,7)!==m+1?' out':''}" style="grid-column:${i+1};grid-row:1" data-day="${k}" aria-label="${k}${c?' '+c[1]:''}"><span style="${c?'border-color:'+c[0]+';':''}${i===0?'color:#ff8a80':i===6?'color:#8ab8ff':''}">${+k.slice(8)}</span></button>`}).join('');
+  let cells=days.map((k,i)=>{const c=PEN[eff(k)];return `<button class="cd${k===now?' td':''}${+k.slice(5,7)!==m+1?' out':''}" style="grid-column:${i+1};grid-row:1" data-day="${k}" aria-label="${k}${c?' '+c[1]:''}"><span style="${c?'border-color:'+c[0]+';':''}${i===0||HOL[k]?'color:#ff6b61':i===6?'color:#8ab8ff':''}">${+k.slice(8)}</span>${HOL[k]?`<small class="hn">${esc(hshort(HOL[k][0]))}</small>`:''}</button>`}).join('');
   const lanes=[];
   evs.filter(x=>x.s<=days[6]&&x.e>=days[0]).sort((p,q)=>p.s.localeCompare(q.s)||q.e.localeCompare(p.e)).forEach(x=>{
    const from=x.s<days[0]?0:days.indexOf(x.s),to=x.e>days[6]?6:days.indexOf(x.e);let l=0;while(lanes[l]>=from)l++;lanes[l]=to;
@@ -216,7 +218,7 @@ function drawCal(){const y=calM.getFullYear(),m=calM.getMonth(),now=today(),firs
  <div class="wk" style="margin-top:14px;border:0;min-height:0;text-align:center">${[...'일월화수목금토'].map((d,i)=>`<small style="${i===0?'color:#ff8a80':i===6?'color:#8ab8ff':''}">${d}</small>`).join('')}</div>${weeks}
  <button class="on" data-ev="" style="width:100%;margin-top:12px">+ 일정 추가</button>
  <div class="box" style="padding:14px 16px"><b style="font-size:16px">이 달의 중요일정</b>${notes.filter(x=>x.m===mkey()).sort((a,b)=>a.id.localeCompare(b.id)).map(x=>`<button class="nt" data-nt="${esc(x.id)}" style="border-left:4px solid ${hex(x.c)}">${esc(x.t)}</button>`).join('')||'<p class="sub" style="margin:8px 0">아직 없어요.</p>'}<button data-nt="" style="width:100%;margin-top:10px">+ 중요일정 추가</button></div>
- <p class="sub">날짜를 누르면 선택한 색의 원이 그려져요. 막대를 누르면 일정을 수정할 수 있어요.</p>`}
+ <p class="sub">날짜를 누르면 선택한 색의 원이 그려져요. 막대를 누르면 일정을 수정할 수 있어요.</p><p style="text-align:center;font-weight:700;margin:18px 0 0">평일 오전 8시 15분 <span style="color:#ff453a">(급)</span>불암산행 기준</p>`}
 function openNote(id){if(!calReady)return;const x=notes.find(i=>i.id===id)||{t:'',c:'#d32752',m:mkey()},ed=$('ed');ed.classList.remove('min');
  ed.innerHTML=`<small>${esc(x.m.replace('-','년 '))}월 중요일정</small><input id="nt_t" placeholder="내용" aria-label="내용" value="${esc(x.t)}">
  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${['#d32752','#3d70e6','#f5bd12','#35a96b','#8b6fe8','#f1a8d8','#6b7080'].map(c=>`<button type="button" class="sw" value="${c}" aria-label="색상 ${c}" style="width:32px;height:32px;padding:0;border-radius:50%;background:${c}"></button>`).join('')}<input type="color" id="nt_c" aria-label="직접 선택" value="${hex(x.c)}" style="width:44px;height:36px;padding:2px"></div>
@@ -249,7 +251,40 @@ function initCal(){db.collection('calnote').onSnapshot(s=>{notes=s.docs.map(d=>(
   else if(d.mv!==undefined)calM=d.mv==='0'?new Date(new Date().getFullYear(),new Date().getMonth(),1):new Date(calM.getFullYear(),calM.getMonth()+ +d.mv,1);
   else if(d.day){if(!calReady)return;const r=db.doc('cal/'+d.day);const v=eff(d.day)!==pen?pen:autoMark(d.day)?'n':null;if(v){marks[d.day]=v;r.set({c:v}).catch(fail)}else{delete marks[d.day];r.delete().catch(fail)}}
   drawCal()})}
-function initSheets(){initCal();for(const [k,p] of [['khh','sheet/tickets'],['tak','sheet/tickets_tak'],['sha','sheet/tickets_sha']])db.doc(p).onSnapshot(s=>{TK[k]=s.exists?s.data():null;drawTickets()},fail);for(const k in SH){if(!db){SH[k].items=get('sheet_'+k)||SEED[k];SH[k].ready=true;continue}
+const tval=(h,m)=>h?h+':'+(m||'00'):'';
+function tsel(p,v,label){const [hh,mm]=String(v||'').split(':'),two=n=>String(n).padStart(2,'0'),
+ opt=(a,cur,none)=>`<option value="">${none}</option>`+a.map(x=>`<option ${x===cur?'selected':''}>${x}</option>`).join('');
+ const mins=Array.from({length:12},(_,i)=>two(i*5));if(mm&&!mins.includes(mm)){mins.push(mm);mins.sort()}
+ return `<div style="display:grid;grid-template-columns:5.5em minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center"><small>${label}</small><select name="${p}h" id="ed_${p}h" aria-label="${label} 시">${opt(Array.from({length:24},(_,i)=>two(i)),hh,'-- 시')}</select><select name="${p}m" id="ed_${p}m" aria-label="${label} 분">${opt(mins,mm,'-- 분')}</select></div>`}
+function openPlan(id){if(!ready)return;const p=plans.find(x=>x.id===id);if(!p)return;const col=path('plans'),ed=$('ed');ed.classList.remove('min');
+ ed.innerHTML=`<input type="date" id="pl_d" aria-label="날짜" value="${esc(p.date)}">${tsel('s',p.time,'시작')}${tsel('e',p.end,'끝 (선택)')}<input id="pl_t" aria-label="할 일" value="${esc(p.title)}"><input id="pl_p" placeholder="장소 (선택)" value="${esc(p.place||'')}"><input id="pl_n" placeholder="메모 (선택)" value="${esc(p.note||'')}"><div style="display:flex;gap:8px"><button class="on" style="flex:1" id="plSave">저장</button><button id="plDel">삭제</button><button id="plX">닫기</button></div>`;
+ ed.hidden=false;$('plX').onclick=()=>ed.hidden=true;
+ $('plDel').onclick=()=>{db.doc(col+'/'+id).delete().catch(fail);ed.hidden=true};
+ $('plSave').onclick=()=>{const date=$('pl_d').value,title=$('pl_t').value.trim();if(!date||!title)return;
+  db.doc(col+'/'+id).set({date,title,time:tval($('ed_sh').value,$('ed_sm').value),end:tval($('ed_eh').value,$('ed_em').value),place:$('pl_p').value.trim(),note:$('pl_n').value.trim()}).catch(fail);ed.hidden=true}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(b)openPlan(b.dataset.pl)});
+// 숙소 정보와 지도
+const LODGE={};let mapOn=false;
+function drawLodge(){const x=LODGE[tk]||{},f=(k,p,t='text')=>`<label style="font-size:13px">${p}<input id="lg_${k}" type="${t}" value="${esc(x[k]||'')}"></label>`,q=x.address||x.name;
+ $('lodge').innerHTML=`<div style="display:grid;gap:8px">${f('name','숙소 이름')}${f('address','주소')}<div class="half">${f('in','체크인','date')}${f('out','체크아웃','date')}</div>${f('memo','메모 (예약번호 등)')}<div style="display:flex;gap:8px"><button class="on" style="flex:1" id="lgSave">저장</button><button id="lgMap">📍 위치정보</button></div>${mapOn?(q?`<iframe title="숙소 지도" loading="lazy" style="width:100%;height:300px;border:0;border-radius:16px" src="https://maps.google.com/maps?q=${encodeURIComponent(q)}&hl=ko&z=16&output=embed"></iframe>`:'<small>숙소 이름이나 주소를 저장하면 지도가 나와요.</small>'):''}</div>`;
+ const read=()=>Object.fromEntries(['name','address','in','out','memo'].map(k=>[k,$('lg_'+k).value.trim()]));
+ const save=()=>{if(!db)return;LODGE[tk]=read();db.doc('lodge/'+tk).set(LODGE[tk]).catch(fail)};
+ $('lgSave').onclick=()=>{save();drawLodge()};
+ $('lgMap').onclick=()=>{LODGE[tk]=read();mapOn=!mapOn;drawLodge()}}
+$('lodgeBtn').onclick=()=>{const el=$('lodge');el.hidden=!el.hidden;if(!el.hidden){mapOn=false;drawLodge()}};
+function initLodge(){for(const k of ['khh','sha','tak'])db.doc('lodge/'+k).onSnapshot(s=>{LODGE[k]=s.exists?s.data():{};if(k===tk&&!$('lodge').hidden&&!$('lodge').contains(document.activeElement))drawLodge()},fail)}
+// 공휴일 (월력요항 + 매일 갱신되는 특일정보)
+const HOL={},holDone={};
+const hshort=n=>n.startsWith('대체')?'대체휴일':n==='기독탄신일'?'성탄절':n.replace(/ ?(전날|다음 ?날)$/,'').replace('부처님 오신 날','석가탄신일').replace('1월 1일','신정').replace('1월1일','신정');
+async function loadHol(y){if(holDone[y])return;holDone[y]=1;
+ try{Object.assign(HOL,JSON.parse(localStorage.getItem('hol-'+y))||{})}catch(e){}
+ const get=async r=>{const x=await fetch(`https://raw.githubusercontent.com/${r}/holidays-kr/main/public/${y}.json`,{cache:'no-store'});if(!x.ok)throw 0;return x.json()};
+ const [a,b]=await Promise.allSettled([get('hyunbinseo'),get('hegelty')]);
+ if(a.status!=='fulfilled'&&b.status!=='fulfilled'){holDone[y]=0;return}
+ const all={...(b.value||{}),...(a.value||{})};for(const k in HOL)if(k.startsWith(y+'-'))delete HOL[k];Object.assign(HOL,all);
+ try{localStorage.setItem('hol-'+y,JSON.stringify(all))}catch(e){}
+ drawCal()}
+function initSheets(){initLodge();initCal();for(const [k,p] of [['khh','sheet/tickets'],['tak','sheet/tickets_tak'],['sha','sheet/tickets_sha']])db.doc(p).onSnapshot(s=>{TK[k]=s.exists?s.data():null;drawTickets()},fail);for(const k in SH){if(!db){SH[k].items=get('sheet_'+k)||SEED[k];SH[k].ready=true;continue}
  db.doc('sheet/'+k).onSnapshot(s=>{if(s.exists)SH[k].items=s.data().items;if(!s.metadata?.fromCache)SH[k].ready=true;drawSheets()},fail)}drawSheets()}
 function drawPlan(){const l=SH.plan.items,sum=a=>a.reduce((s,x)=>s+x.v,0),col={12:'#ff9b9b',1:'#ffff7d',2:'#b7b7ff'};
  $('planv').innerHTML=`<h3 style="background:#ffff7d;color:#111;text-align:center;border-radius:12px;padding:8px;margin:20px 0 0">지출 예정액</h3>`+[...new Set(l.map(x=>x.m))].sort((a,b)=>a%12-b%12).map(m=>{const g=l.filter(x=>x.m===m);return `<div class="f" style="color:#111;background:${col[m]||'#d6d7dc'};border-radius:10px;padding:6px 12px;margin-top:8px"><b>${m}월</b><b>${won(sum(g))}</b></div>`+g.map(x=>`<button class="it f" style="display:flex" data-e="plan" data-id="${esc(x.id)}"><span>${esc(x.n)}</span><b style="white-space:nowrap">${won(x.v)}</b></button>`).join('')}).join('')+`<button style="width:100%;margin-top:8px" data-e="plan">+ 예정 항목 추가</button><div class="box f"><span class="sub">TOTAL</span><b style="font-size:20px">${won(sum(l))}</b></div>`}
@@ -295,7 +330,7 @@ function openEd(k,id,w){$('ed').classList.remove('min');if(GY[k])return openG(k,
   commit(id?SH[k].items.map(i=>i.id===id?n:i):[...SH[k].items,n])}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b)openEd(b.dataset.e,b.dataset.id,+b.dataset.w)});
 const titleKhh=$('title').innerHTML,flagEl=document.querySelector('.flag'),flagKhh=flagEl.innerHTML;
-function showTrip(k){use(k);panel='';tab='log';filter='all';drawPanel();
+function showTrip(k){use(k);$('lodge').hidden=true;panel='';tab='log';filter='all';drawPanel();
  flagEl.innerHTML=T.flag||flagKhh;flagEl.style.opacity=k==='tak'?.55:1;
  drawTickets();header();render()}
 function header(){$('title').innerHTML=`${esc(cfg.year||'2027')}년 어디까지 갈 수 있나요?<br><span style="font-size:14px;color:var(--sub)">${esc(cfg.range||cfg.start||'날짜 미정')}</span><br><span style="font-size:24px">${T.name}</span>`}
@@ -322,10 +357,10 @@ el.addEventListener('touchmove',e=>{if(x==null)return;const mx=e.touches[0].clie
  if(drag){dx=mx;el.style.transform=`translateX(${dx*.85}px)`;el.style.opacity=1-Math.min(.45,Math.abs(dx)/600)}},{passive:true});
 async function end(cancel){if(x==null)return;x=null;if(!drag)return;swiped=Date.now();busy=true;
  const from={transform:el.style.transform||'none',opacity:el.style.opacity||1},rest={transform:'translateX(0)',opacity:1};el.style.transform=el.style.opacity='';
- try{if(cancel||Math.abs(dx)<50){await el.animate([from,rest],{duration:ms(260),easing:ease}).finished}
-  else{const d=dx<0?-1:1;await el.animate([from,{transform:`translateX(${d*45}%)`,opacity:0}],{duration:ms(180),easing:'ease-in',fill:'forwards'}).finished;
+ try{if(cancel||Math.abs(dx)<50){await el.animate([from,rest],{duration:ms(170),easing:ease}).finished}
+  else{const d=dx<0?-1:1;await el.animate([from,{transform:`translateX(${d*45}%)`,opacity:0}],{duration:ms(120),easing:'ease-in',fill:'forwards'}).finished;
    calM=new Date(calM.getFullYear(),calM.getMonth()-d,1);drawCal();el.getAnimations().forEach(a=>a.cancel());
-   await el.animate([{transform:`translateX(${-d*45}%)`,opacity:0},rest],{duration:ms(380),easing:ease}).finished}}
+   await el.animate([{transform:`translateX(${-d*45}%)`,opacity:0},rest],{duration:ms(250),easing:ease}).finished}}
  finally{busy=false}}
 el.addEventListener('touchend',()=>end(false),{passive:true});el.addEventListener('touchcancel',()=>end(true),{passive:true});
 el.addEventListener('click',e=>{if(Date.now()-swiped<400){e.stopPropagation();e.preventDefault()}},true)})()</script>
