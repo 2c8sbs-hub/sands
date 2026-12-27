@@ -37,6 +37,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <style>body .hm.hl{background:color-mix(in srgb,var(--c,#7fdbff) 24%,#1c1d21)!important;box-shadow:inset 4px 0 var(--c,#7fdbff)!important}body .hm.hl b{color:var(--c,#7fdbff)}</style>
 <style>#ed.min{cursor:pointer;text-align:center;padding-top:14px}#ed.min>*{display:none!important}#ed.min::after{content:"✎ 작성 중 · 눌러서 펼치기";font-weight:700}</style>
 <style>.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px 2px;margin-top:16px;text-align:center}body .cg .cd{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:3px 0;font-weight:500}.cd span{display:inline-grid;place-items:center;width:38px;max-width:100%;aspect-ratio:1;border-radius:50%;border:3px solid transparent}.cd.td span{background:#ffffff24;font-weight:800}body #sheets{grid-template-columns:repeat(4,minmax(0,1fr))}</style>
+<style>.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:min-content;gap:3px 2px;align-content:start;min-height:74px;border-top:1px solid #2b2d33;padding:4px 0}body .wk .cd{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;border-radius:0}.wk .cd span{width:32px}.wk .cd.out{opacity:.35}body .wk .bar{border-radius:5px;padding:2px 4px;font-size:11px;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;line-height:1.5}</style>
 </head><body><div id="login"><div id="dd"><span id="dd1"></span><span id="dd2"></span></div><input id="em" type="email" placeholder="이메일" autocomplete="username"><input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password"><button class="on" id="go">들어가기</button><small id="lmsg"></small></div><main><nav id="sheets" role="tablist"></nav><div id="empty" class="box sub" hidden></div><div id="y26" hidden><h1>2026</h1><div id="gv" style="margin-top:10px"></div></div><div id="y27" hidden><h1>2027</h1><div id="gv27" style="margin-top:10px"></div></div><div id="cal" hidden></div><div id="wed" hidden><h1>웨딩 준비</h1><div id="wedv"></div><div id="planv"></div></div><div id="home" hidden><h1>거주 일정</h1><div id="homev"></div></div><div id="ed" hidden></div>
 <style>.cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}.col h3{color:#111;border-radius:12px;padding:8px;margin:10px 0 4px;text-align:center;font-size:15px}
 .it{display:block;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid #2b2d33;padding:8px 4px;font-weight:400;font-size:13px;overflow-wrap:anywhere}.it b{display:block;text-align:right;font-size:14px}
@@ -196,15 +197,40 @@ let pen='r',marks={},calReady=false,calM=new Date(new Date().getFullYear(),new D
 function autoMark(k){const [y,m,d]=k.split('-').map(Number),t=Date.UTC(y,m-1,d),n=Math.round((t-Date.UTC(2027,0,5))/864e5),w=new Date(t).getUTCDay();
  return n>=0&&k<='2027-03-31'&&n%6<2&&w>0&&w<6?'b':undefined}
 const eff=k=>marks[k]??autoMark(k);
-function drawCal(){const y=calM.getFullYear(),m=calM.getMonth(),now=today();
+let evs=[];
+const iso=t=>new Date(t).toISOString().slice(0,10),hex=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#3d70e6';
+const ink=c=>{const n=parseInt(hex(c).slice(1),16);return (n>>16)*.3+(n>>8&255)*.59+(n&255)*.11>150?'#111':'#fff'};
+function drawCal(){const y=calM.getFullYear(),m=calM.getMonth(),now=today(),first=Date.UTC(y,m,1),lead=new Date(first).getUTCDay(),n=Math.ceil((lead+new Date(y,m+1,0).getDate())/7);
+ let weeks='';
+ for(let w=0;w<n;w++){const days=Array.from({length:7},(_,i)=>iso(first+(w*7+i-lead)*864e5));
+  let cells=days.map((k,i)=>{const c=PEN[eff(k)];return `<button class="cd${k===now?' td':''}${+k.slice(5,7)!==m+1?' out':''}" style="grid-column:${i+1};grid-row:1" data-day="${k}" aria-label="${k}${c?' '+c[1]:''}"><span style="${c?'border-color:'+c[0]+';':''}${i===0?'color:#ff8a80':i===6?'color:#8ab8ff':''}">${+k.slice(8)}</span></button>`}).join('');
+  const lanes=[];
+  evs.filter(x=>x.s<=days[6]&&x.e>=days[0]).sort((p,q)=>p.s.localeCompare(q.s)||q.e.localeCompare(p.e)).forEach(x=>{
+   const from=x.s<days[0]?0:days.indexOf(x.s),to=x.e>days[6]?6:days.indexOf(x.e);let l=0;while(lanes[l]>=from)l++;lanes[l]=to;
+   cells+=`<button class="bar" data-ev="${esc(x.id)}" style="grid-column:${from+1}/${to+2};grid-row:${l+2};background:${hex(x.c)};color:${ink(x.c)}">${esc(x.t)}</button>`});
+  weeks+=`<div class="wk">${cells}</div>`}
  $('cal').innerHTML=`<div class="f" style="align-items:flex-start"><div><h1 style="font-size:22px">${y}년 ${m+1}월</h1><div style="display:flex;gap:6px;margin-top:10px"><button data-mv="-1" aria-label="이전 달">‹</button><button data-mv="0">오늘</button><button data-mv="1" aria-label="다음 달">›</button></div></div>
  <div style="display:grid;gap:6px">${Object.entries(PEN).map(([k,[c,t]])=>`<button data-pen="${k}" aria-pressed="${pen===k}" style="display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:13px;${pen===k?'outline:2px solid '+c:'opacity:.6'}"><i style="width:14px;height:14px;border-radius:50%;border:3px solid ${c}"></i>${t}</button>`).join('')}</div></div>
- <div class="cg">${[...'일월화수목금토'].map((d,i)=>`<small style="${i===0?'color:#ff8a80':i===6?'color:#8ab8ff':''}">${d}</small>`).join('')}${'<span></span>'.repeat(new Date(y,m,1).getDay())}${Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>{const k=`${y}-${String(m+1).padStart(2,'0')}-${String(i+1).padStart(2,'0')}`,c=PEN[eff(k)];return `<button class="cd${k===now?' td':''}" data-day="${k}" aria-label="${k}${c?' '+c[1]:''}"><span style="${c?'border-color:'+c[0]:''}">${i+1}</span></button>`}).join('')}</div>
- <p class="sub">색을 고른 뒤 날짜를 누르면 원이 그려지고, 같은 색으로 다시 누르면 지워져요.</p>`}
+ <div class="wk" style="margin-top:14px;border:0;min-height:0;text-align:center">${[...'일월화수목금토'].map((d,i)=>`<small style="${i===0?'color:#ff8a80':i===6?'color:#8ab8ff':''}">${d}</small>`).join('')}</div>${weeks}
+ <button class="on" data-ev="" style="width:100%;margin-top:12px">+ 일정 추가</button>
+ <p class="sub">날짜를 누르면 선택한 색의 원이 그려져요. 막대를 누르면 일정을 수정할 수 있어요.</p>`}
+function openEv(id){if(!calReady)return;const x=evs.find(i=>i.id===id)||{t:'',s:today(),e:today(),c:'#3d70e6'},ed=$('ed');ed.classList.remove('min');
+ ed.innerHTML=`<input id="ev_t" placeholder="일정 이름" aria-label="일정 이름" value="${esc(x.t)}"><div class="half"><label style="font-size:13px">시작<input type="date" id="ev_s" value="${esc(x.s)}"></label><label style="font-size:13px">끝<input type="date" id="ev_e" value="${esc(x.e)}"></label></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${['#d32752','#3d70e6','#f5bd12','#35a96b','#8b6fe8','#f1a8d8','#6b7080'].map(c=>`<button type="button" class="sw" value="${c}" aria-label="색상 ${c}" style="width:32px;height:32px;padding:0;border-radius:50%;background:${c}"></button>`).join('')}<input type="color" id="ev_c" aria-label="직접 선택" value="${hex(x.c)}" style="width:44px;height:36px;padding:2px"></div>
+ <div style="display:flex;gap:8px"><button class="on" style="flex:1" id="evSave">저장</button>${id?'<button id="evDel">삭제</button>':''}<button id="evX">닫기</button></div>`;
+ ed.hidden=false;
+ const mark=()=>ed.querySelectorAll('.sw').forEach(s=>s.style.outline=s.value===$('ev_c').value?'3px solid #fff':'none');
+ ed.querySelectorAll('.sw').forEach(s=>s.onclick=()=>{$('ev_c').value=s.value;mark()});$('ev_c').oninput=mark;mark();
+ $('ev_s').onchange=()=>{if($('ev_e').value<$('ev_s').value)$('ev_e').value=$('ev_s').value};
+ $('evX').onclick=()=>ed.hidden=true;
+ if(id)$('evDel').onclick=()=>{db.doc('calev/'+id).delete().catch(fail);ed.hidden=true};
+ $('evSave').onclick=()=>{const t=$('ev_t').value.trim(),s=$('ev_s').value,e=$('ev_e').value;if(!t||!s||!e||e<s)return;
+  db.doc('calev/'+(id||'v'+Date.now().toString(36))).set({t,s,e,c:$('ev_c').value}).catch(fail);calM=new Date(+s.slice(0,4),+s.slice(5,7)-1,1);ed.hidden=true;drawCal()}}
 let calBound=false;
-function initCal(){db.collection('cal').onSnapshot(s=>{marks={};s.docs.forEach(d=>marks[d.id]=d.data().c);if(!s.metadata?.fromCache)calReady=true;drawCal()},fail);
+function initCal(){db.collection('calev').onSnapshot(s=>{evs=s.docs.map(d=>({...d.data(),id:d.id}));drawCal()},fail);db.collection('cal').onSnapshot(s=>{marks={};s.docs.forEach(d=>marks[d.id]=d.data().c);if(!s.metadata?.fromCache)calReady=true;drawCal()},fail);
  if(calBound)return;calBound=true;
  $('cal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.ev!==undefined)return openEv(d.ev);
   if(d.pen)pen=d.pen;
   else if(d.mv!==undefined)calM=d.mv==='0'?new Date(new Date().getFullYear(),new Date().getMonth(),1):new Date(calM.getFullYear(),calM.getMonth()+ +d.mv,1);
   else if(d.day){if(!calReady)return;const r=db.doc('cal/'+d.day);const v=eff(d.day)!==pen?pen:autoMark(d.day)?'n':null;if(v){marks[d.day]=v;r.set({c:v}).catch(fail)}else{delete marks[d.day];r.delete().catch(fail)}}
