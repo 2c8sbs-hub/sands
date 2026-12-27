@@ -313,20 +313,24 @@ const GY={gantt:{el:'gv',start:'2026-07-01',days:184,months:[7,8,9,10,11,12],fir
 const pos=d=>Math.max(0,Math.min(100,(Date.parse(d)-Date.parse(G.start))/864e5/G.days*100));
 const seg=(s,e,c)=>`<i style="position:absolute;top:0;bottom:0;left:${pos(s)}%;width:${Math.max(1,pos(e)+100/G.days-pos(s))}%;background:${c}"></i>`;
 const md=d=>+d.slice(5,7)+'/'+ +d.slice(8);
-function drawGantt(k){G=GY[k];const l=SH[k].items;
+const gEnd=g=>new Date(Date.parse(g.start)+(g.days-1)*864e5).toISOString().slice(0,10);
+const gAll=()=>[...SH.gantt.items,...SH.gantt27.items];
+function drawGantt(k){G=GY[k];const end=gEnd(G),hit=(s,e)=>e>=G.start&&s<=end;
+ const l=gAll().filter(x=>hit(x.s,x.e)).sort((a,b)=>a.s.localeCompare(b.s));
+ const md2=(d,x)=>x.s.slice(0,4)!==x.e.slice(0,4)?`'${d.slice(2,4)}.${md(d)}`:md(d);
  $(G.el).innerHTML='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;color:#111;font-weight:700">'+[...STS.map(([n,c],i)=>[n,c,l.filter(x=>x.st===i).length]),['TOTAL','#e28ade',l.length]].map(([n,c,v])=>`<div style="background:${c};border-radius:12px;padding:6px">${n}<br>${v}</div>`).join('')+'</div>'+
- l.map(x=>`<button class="hm" data-e="${k}" data-id="${esc(x.id)}" style="padding:12px 14px"><span class="f"><span style="font-weight:700;font-size:14px">${esc(x.t)}</span><span style="background:${STS[x.st][1]};color:#111;border-radius:8px;padding:1px 8px;font-size:12px;font-weight:700;white-space:nowrap">${STS[x.st][0]}</span></span><small>${md(x.s)} – ${md(x.e)}${x.a?` · <span style="color:#f1b8ee">일정 ${md(x.a)}${x.b&&x.b!==x.a?' – '+md(x.b):''}</span>`:''}</small>
- <span style="display:block;position:relative;height:10px;margin-top:6px;background:#2b2d33;border-radius:3px;overflow:hidden">${seg(x.s,x.e,STS[x.st][1])}${x.a?seg(x.a,x.b||x.a,'#f1cdf0'):''}<i style="position:absolute;top:0;bottom:0;width:2px;background:#ff3b30;left:calc(${pos(x.e)+100/G.days}% - 2px)"></i></span>
+ l.map(x=>`<button class="hm" data-e="${k}" data-id="${esc(x.id)}" style="padding:12px 14px"><span class="f"><span style="font-weight:700;font-size:14px">${esc(x.t)}</span><span style="background:${STS[x.st][1]};color:#111;border-radius:8px;padding:1px 8px;font-size:12px;font-weight:700;white-space:nowrap">${STS[x.st][0]}</span></span><small>${md2(x.s,x)} – ${md2(x.e,x)}${x.s<G.start?' · 전년에서 이어짐':''}${x.e>end?' · 다음 해로 이어짐':''}${x.a?` · <span style="color:#f1b8ee">일정 ${md(x.a)}${x.b&&x.b!==x.a?' – '+md(x.b):''}</span>`:''}</small>
+ <span style="display:block;position:relative;height:10px;margin-top:6px;background:#2b2d33;border-radius:3px;overflow:hidden">${seg(x.s,x.e,STS[x.st][1])}${x.a&&hit(x.a,x.b||x.a)?seg(x.a,x.b||x.a,'#f1cdf0'):''}<i style="display:${x.e>end?'none':'block'};position:absolute;top:0;bottom:0;width:2px;background:#ff3b30;left:calc(${pos(x.e)+100/G.days}% - 2px)"></i></span>
  <span style="display:grid;grid-template-columns:repeat(${G.months.length},1fr);font-size:10px;color:#9a9ca5">${G.months.map(m=>`<span>${m}월</span>`).join('')}</span></button>`).join('')+'<button data-e="'+k+'" style="width:100%;margin-top:10px">+ 항목 추가</button>'}
-function openG(k,id){if(!SH[k].ready)return;const x=SH[k].items.find(i=>i.id===id)||{t:'',s:GY[k].first||today(),e:GY[k].first||today(),st:0};
+function openG(k,id){if(!SH.gantt.ready||!SH.gantt27.ready)return;const src=!id?k:SH.gantt.items.some(i=>i.id===id)?'gantt':'gantt27';const x=SH[src].items.find(i=>i.id===id)||{t:'',s:GY[k].first||today(),e:GY[k].first||today(),st:0};
  const f=(n,p,v,t='date')=>`<label style="font-size:13px">${p}<input id="ed_${n}" type="${t}" value="${esc(v||'')}"></label>`;
  $('ed').innerHTML=f('t','항목',x.t,'text')+'<div class="half">'+f('s','시작',x.s)+f('e','마감',x.e)+f('a','일정 시작 (선택)',x.a)+f('b','일정 끝 (선택)',x.b)+'</div><select id="ed_st" aria-label="상태">'+STS.map(([n],i)=>`<option value="${i}" ${x.st===i?'selected':''}>${n}</option>`).join('')+'</select><div style="display:flex;gap:8px"><button class="on" style="flex:1" id="edSave">저장</button>'+(id?'<button id="edDel">삭제</button>':'')+'<button id="edX">닫기</button></div>';
  $('ed').hidden=false;
- const commit=items=>{SH[k].items=items;if(db)db.doc('sheet/'+k).set({items}).catch(fail);else put('sheet_'+k,items);$('ed').hidden=true;drawSheets()};
+ const commit=items=>{SH[src].items=items;if(db)db.doc('sheet/'+src).set({items}).catch(fail);else put('sheet_'+src,items);$('ed').hidden=true;drawSheets()};
  $('edX').onclick=()=>$('ed').hidden=true;
- if(id)$('edDel').onclick=()=>commit(SH[k].items.filter(i=>i.id!==id));
+ if(id)$('edDel').onclick=()=>commit(SH[src].items.filter(i=>i.id!==id));
  $('edSave').onclick=()=>{const v=k=>$('ed_'+k).value.trim(),n={id:id||'g'+Date.now().toString(36),t:v('t'),s:v('s'),e:v('e'),st:+v('st'),a:v('a'),b:v('b')};
-  if(!n.t||!n.s||!n.e||n.e<n.s)return;commit(id?SH[k].items.map(i=>i.id===id?n:i):[...SH[k].items,n])}}
+  if(!n.t||!n.s||!n.e||n.e<n.s)return;commit(id?SH[src].items.map(i=>i.id===id?n:i):[...SH[src].items,n])}}
 const dkey=d=>{const m=String(d).match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);return m?m[1]+m[2].padStart(2,'0')+m[3].padStart(2,'0'):'99999999'};
 function drawSheets(){drawPlan();drawGantt('gantt');drawGantt('gantt27');const w=SH.wedding.items,sum=l=>l.reduce((s,x)=>s+x.v,0);
  $('wedv').innerHTML=`<div class="box f"><span class="sub">두 사람 합계</span><b style="font-size:20px">${won(sum(w))}</b></div><div class="cols">`+[['승진','#7fdbff'],['슬기','#f1cdf0']].map(([n,c],p)=>{const l=w.filter(x=>x.w===p);return `<div class="col"><h3 style="background:${c}">${n}<br>${won(sum(l))}</h3>`+l.map(x=>`<button class="it" data-e="wedding" data-id="${esc(x.id)}">${esc(x.n)}<b>${won(x.v)}</b></button>`).join('')+`<button style="width:100%;margin-top:8px;font-size:13px" data-e="wedding" data-w="${p}">+ 항목 추가</button></div>`}).join('')+'</div>';
