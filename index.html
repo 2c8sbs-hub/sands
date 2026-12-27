@@ -146,11 +146,15 @@ function save(col,id,data){if(db){db.doc(col==='trip'?'trip/'+(tk==='khh'?'confi
  if(col==='trip')cfg=data;else (col==='plans'?plans:entries).push({...data,id});local();render()}
 const local=()=>{Object.assign(S[tk],{cfg,entries,plans});put(path('data'),{cfg,entries,plans})};
 const use=k=>{tk=k;T=TRIPS[k];({cfg,entries,plans,ready}=S[k])};
-function toggleTicket(){const k=$('ticket');if(k.getAnimations().length)return;
- const open=k.hidden;if(!open)document.body.style.minHeight=scrollY+innerHeight+'px';k.hidden=false;
+function slide(k,open){if(k.hidden!==open)return;
+ if(!open)document.body.style.minHeight=scrollY+innerHeight+'px';k.hidden=false;
  const full={height:k.offsetHeight+'px',paddingTop:'20px',paddingBottom:'20px',marginTop:'12px',opacity:1},none={height:'0px',paddingTop:0,paddingBottom:0,marginTop:0,opacity:0};
  k.style.overflow='hidden';const ms=matchMedia('(prefers-reduced-motion:reduce)').matches?0:280;
  k.animate(open?[none,full]:[full,none],{duration:ms,easing:'ease'}).onfinish=()=>{k.hidden=!open;k.style.overflow=''}}
+// 항공편·숙소는 한 번에 하나만 열기
+function openPanel(id){const k=$(id),other=$(id==='ticket'?'lodge':'ticket');if(k.getAnimations().length||other.getAnimations().length)return;
+ const open=k.hidden;if(open){slide(other,false);if(id==='lodge')drawLodge()}slide(k,open)}
+function toggleTicket(){openPanel('ticket')}
 document.addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.a==='flight'){toggleTicket();return}
  if(d.a){panel=panel===d.a?'':d.a;drawPanel()}
@@ -219,7 +223,8 @@ function drawCal(){loadHol(calM.getFullYear());const y=calM.getFullYear(),m=calM
  <p style="text-align:center;font-weight:700;margin:8px 0 0">평일 오전 8시 15분 <span style="color:#ff453a">(급)</span>불암산행 기준</p>
  <button class="on" data-ev="" style="width:100%;margin-top:12px">+ 일정 추가</button>
  <div class="box" style="padding:14px 16px"><b style="font-size:16px">이 달의 중요일정</b>${notes.filter(x=>x.m===mkey()).sort((a,b)=>a.id.localeCompare(b.id)).map(x=>`<button class="nt" data-nt="${esc(x.id)}" style="border-left:4px solid ${hex(x.c)}">${esc(x.t)}</button>`).join('')||'<p class="sub" style="margin:8px 0">아직 없어요.</p>'}<button data-nt="" style="width:100%;margin-top:10px">+ 중요일정 추가</button></div>
- <p class="sub">날짜를 누르면 선택한 색의 원이 그려져요. 막대를 누르면 일정을 수정할 수 있어요.</p>`}
+ <p class="sub">날짜를 누르면 선택한 색의 원이 그려져요. 막대를 누르면 일정을 수정할 수 있어요.</p>`;
+ $('cal').querySelector?.('[data-ev=""]')?.before(subEl)}
 function openNote(id){if(!calReady)return;const x=notes.find(i=>i.id===id)||{t:'',c:'#d32752',m:mkey()},ed=$('ed');ed.classList.remove('min');
  ed.innerHTML=`<small>${esc(x.m.replace('-','년 '))}월 중요일정</small><input id="nt_t" placeholder="내용" aria-label="내용" value="${esc(x.t)}">
  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${['#d32752','#3d70e6','#f5bd12','#35a96b','#8b6fe8','#f1a8d8','#6b7080'].map(c=>`<button type="button" class="sw" value="${c}" aria-label="색상 ${c}" style="width:32px;height:32px;padding:0;border-radius:50%;background:${c}"></button>`).join('')}<input type="color" id="nt_c" aria-label="직접 선택" value="${hex(x.c)}" style="width:44px;height:36px;padding:2px"></div>
@@ -271,7 +276,7 @@ function drawLodge(){const x=LODGE[tk]||{},f=(k,p,t='text')=>`<label style="font
  const read=()=>Object.fromEntries(['name','address','in','out','memo'].map(k=>[k,$('lg_'+k).value.trim()]));
  const save=()=>{if(!db)return;LODGE[tk]=read();db.doc('lodge/'+tk).set(LODGE[tk]).catch(fail)};
  $('lgSave').onclick=()=>{save();drawLodge()};}
-$('lodgeBtn').onclick=()=>{const el=$('lodge');el.hidden=!el.hidden;if(!el.hidden)drawLodge()};
+$('lodgeBtn').onclick=()=>openPanel('lodge');
 function initLodge(){for(const k of ['khh','sha','tak'])db.doc('lodge/'+k).onSnapshot(s=>{LODGE[k]=s.exists?s.data():{};if(k===tk&&!$('lodge').hidden&&!$('lodge').contains(document.activeElement))drawLodge()},fail)}
 // 공휴일 (월력요항 + 매일 갱신되는 특일정보)
 const HOL={},holDone={};
@@ -284,7 +289,22 @@ async function loadHol(y){if(holDone[y])return;holDone[y]=1;
  const all={...(b.value||{}),...(a.value||{})};for(const k in HOL)if(k.startsWith(y+'-'))delete HOL[k];Object.assign(HOL,all);
  try{localStorage.setItem('hol-'+y,JSON.stringify(all))}catch(e){}
  drawCal()}
-function initSheets(){initLodge();initCal();for(const [k,p] of [['khh','sheet/tickets'],['tak','sheet/tickets_tak'],['sha','sheet/tickets_sha']])db.doc(p).onSnapshot(s=>{TK[k]=s.exists?s.data():null;drawTickets()},fail);for(const k in SH){if(!db){SH[k].items=get('sheet_'+k)||SEED[k];SH[k].ready=true;continue}
+// 4호선 실시간 도착 (Apps Script 중계)
+const subEl=document.createElement('div');let subUrl='',subSt='초지',subOpen=false,subBody='',subSeq=0;
+function drawSub(){const chip=(a,t,on)=>`<button data-s="${a}" class="${on?'on':''}" style="padding:8px 14px">${t}</button>`;
+ subEl.innerHTML=`<button data-s="open" style="width:100%;margin-top:10px">🚇 4호선 실시간 도착</button>`+(subOpen?`<div class="box" style="padding:14px">${subUrl?`<div style="display:flex;gap:6px">${chip('초지','초지',subSt==='초지')}${chip('고잔','고잔',subSt==='고잔')}${chip('load','⟳',false)}${chip('edit','주소 변경',false)}</div>${subBody}`:`<small>Apps Script 웹 앱 주소(/exec)를 붙여넣으세요.</small><input id="sub_url" placeholder="https://script.google.com/macros/s/…/exec" style="width:100%;margin-top:8px"><button data-s="save" class="on" style="width:100%;margin-top:8px">저장</button>`}</div>`:'')}
+async function loadSub(){if(!subUrl)return;const n=++subSeq,st=subSt;subBody='<p class="sub">불러오는 중…</p>';drawSub();
+ try{const j=await(await fetch(subUrl+'?station='+encodeURIComponent(st),{cache:'no-store'})).json();if(n!==subSeq)return;
+  const list=(j.realtimeArrivalList||[]).filter(x=>x.subwayId==='1004'),err=j.errorMessage?.message||j.message||'';
+  subBody=['상행','하행'].map(d=>`<b style="display:block;margin-top:12px">${d==='상행'?'상행 (불암산 방면)':'하행 (오이도 방면)'}</b>`+(list.filter(x=>x.updnLine===d).slice(0,3).map(x=>`<div style="padding:6px 0;border-bottom:1px solid #2b2d33">${/급/.test(x.btrainSttus||'')?'<span style="color:#ff453a;font-weight:800">(급)</span> ':''}${esc(x.trainLineNm)}<br><small>${esc(x.arvlMsg2)} · ${esc(String(x.recptnDt||'').slice(11,19))} 기준</small></div>`).join('')||'<p class="sub">지금 표시할 열차가 없어요.</p>')).join('')+(!list.length&&err?`<p class="sub">${esc(err)}</p>`:'')}
+ catch(e){if(n!==subSeq)return;subBody='<p class="sub">불러오지 못했어요. 중계 주소와 배포 설정(액세스: 모든 사용자)을 확인하세요.</p>'}drawSub()}
+subEl.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;const a=b.dataset.s;
+ if(a==='open'){subOpen=!subOpen;drawSub();if(subOpen)loadSub()}
+ else if(a==='save'){const v=$('sub_url').value.trim();if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(v))return;subUrl=v;db.doc('settings/subway').set({url:v}).catch(fail);loadSub()}
+ else if(a==='edit'){subUrl='';drawSub()}
+ else{if(a!=='load')subSt=a;loadSub()}});
+function initSub(){db.doc('settings/subway').onSnapshot(s=>{const u=s.exists?s.data().url:'';if(u&&u!==subUrl){subUrl=u;drawSub()}},fail);drawSub()}
+function initSheets(){initSub();initLodge();initCal();for(const [k,p] of [['khh','sheet/tickets'],['tak','sheet/tickets_tak'],['sha','sheet/tickets_sha']])db.doc(p).onSnapshot(s=>{TK[k]=s.exists?s.data():null;drawTickets()},fail);for(const k in SH){if(!db){SH[k].items=get('sheet_'+k)||SEED[k];SH[k].ready=true;continue}
  db.doc('sheet/'+k).onSnapshot(s=>{if(s.exists)SH[k].items=s.data().items;if(!s.metadata?.fromCache)SH[k].ready=true;drawSheets()},fail)}drawSheets()}
 function drawPlan(){const l=SH.plan.items,sum=a=>a.reduce((s,x)=>s+x.v,0),col={12:'#ff9b9b',1:'#ffff7d',2:'#b7b7ff'};
  $('planv').innerHTML=`<h3 style="background:#ffff7d;color:#111;text-align:center;border-radius:12px;padding:8px;margin:20px 0 0">지출 예정액</h3>`+[...new Set(l.map(x=>x.m))].sort((a,b)=>a%12-b%12).map(m=>{const g=l.filter(x=>x.m===m);return `<div class="f" style="color:#111;background:${col[m]||'#d6d7dc'};border-radius:10px;padding:6px 12px;margin-top:8px"><b>${m}월</b><b>${won(sum(g))}</b></div>`+g.map(x=>`<button class="it f" style="display:flex" data-e="plan" data-id="${esc(x.id)}"><span>${esc(x.n)}</span><b style="white-space:nowrap">${won(x.v)}</b></button>`).join('')}).join('')+`<button style="width:100%;margin-top:8px" data-e="plan">+ 예정 항목 추가</button><div class="box f"><span class="sub">TOTAL</span><b style="font-size:20px">${won(sum(l))}</b></div>`}
