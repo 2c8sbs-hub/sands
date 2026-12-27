@@ -300,4 +300,10 @@ check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)ch
 <script>(()=>{const ed=document.getElementById('ed');
 document.addEventListener('pointerup',e=>{if(!ed.hidden&&!ed.contains(e.target))ed.classList.add('min')});
 ed.addEventListener('click',e=>{if(ed.classList.contains('min')){e.preventDefault();e.stopPropagation();ed.classList.remove('min')}},true)})()</script>
+<script>(()=>{const el=document.getElementById('cal');let x,y,swiped=0;
+el.addEventListener('touchstart',e=>{if(e.touches.length===1){x=e.touches[0].clientX;y=e.touches[0].clientY}else x=null},{passive:true});
+el.addEventListener('touchend',e=>{if(x==null)return;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;x=null;
+ if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;swiped=Date.now();
+ calM=new Date(calM.getFullYear(),calM.getMonth()+(dx<0?1:-1),1);drawCal()},{passive:true});
+el.addEventListener('click',e=>{if(Date.now()-swiped<350){e.stopPropagation();e.preventDefault()}},true)})()</script>
 </body></html>
