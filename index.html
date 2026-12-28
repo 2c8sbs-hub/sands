@@ -366,7 +366,7 @@ function openEd(k,id,w){$('ed').classList.remove('min');if(GY[k])return openG(k,
   commit(id?SH[k].items.map(i=>i.id===id?n:i):[...SH[k].items,n])}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b)openEd(b.dataset.e,b.dataset.id,+b.dataset.w)});
 const titleKhh=$('title').innerHTML,flagEl=document.querySelector('.flag'),flagKhh=flagEl.innerHTML;
-function drawTrips(sel){const list=[['khh','가오슝','2027'],['sha','상하이','2026'],['tak','다카마쓰','2026']].map(([k,n,y])=>({k,n,y:S[k].cfg.year||y,s:S[k].cfg.start||''})).sort((a,b)=>a.y.localeCompare(b.y)||a.s.localeCompare(b.s));
+function drawTrips(sel){const list=[['khh','가오슝','2027'],['sha','상하이','2026'],['tak','다카마쓰','2026']].map(([k,n,y])=>({k,n,y:S[k].cfg.year||y,s:S[k].cfg.start||''})).sort((a,b)=>b.y.localeCompare(a.y)||b.s.localeCompare(a.s));
  const btn=({k,n})=>`<button data-trip="${k}" class="${sel===k?'sel':''}"><svg class="tf" viewBox="0 0 90 60" preserveAspectRatio="xMinYMid meet" aria-hidden="true" style="opacity:${k==='tak'?.52:.8}"><path fill="${k==='tak'?'#fff':k==='sha'?'#de2910':'#fe0000'}" d="M0 0h2000v60H0z"/>${k==='tak'?'<circle cx="45" cy="30" r="18" fill="#bc002d"/>':TRIPS[k].flag||flagKhh}</svg><b>${n}</b><small>${esc(S[k].cfg.range||S[k].cfg.start||'')}</small></button>`;
  $('trips').innerHTML=`<div class="tripbar${sel?' small':''}">${[...new Set(list.map(x=>x.y))].map(y=>`<div class="yr"><div class="yl"><b>${esc(y)}</b></div><div class="yb">${list.filter(x=>x.y===y).map(btn).join('')}</div></div>`).join('')}</div>`}
 $('trips').onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();$('khh').hidden=false;showTrip(b.dataset.trip);drawTrips(b.dataset.trip)};
