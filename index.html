@@ -328,7 +328,7 @@ const md=d=>+d.slice(5,7)+'/'+ +d.slice(8);
 const gEnd=g=>new Date(Date.parse(g.start)+(g.days-1)*864e5).toISOString().slice(0,10);
 const gAll=()=>[...SH.gantt.items,...SH.gantt27.items];
 function drawGantt(k){G=GY[k];const end=gEnd(G),hit=(s,e)=>e>=G.start&&s<=end;
- const l=gAll().filter(x=>hit(x.s,x.e)).sort((a,b)=>a.s.localeCompare(b.s));
+ const l=gAll().filter(x=>hit(x.s,x.e)).sort((a,b)=>(a.st===2)-(b.st===2)||a.s.localeCompare(b.s));
  const md2=(d,x)=>x.s.slice(0,4)!==x.e.slice(0,4)?`'${d.slice(2,4)}.${md(d)}`:md(d);
  $(G.el).innerHTML='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;color:#111;font-weight:700">'+[...STS.map(([n,c],i)=>[n,c,l.filter(x=>x.st===i).length]),['TOTAL','#e28ade',l.length]].map(([n,c,v])=>`<div style="background:${c};border-radius:12px;padding:6px">${n}<br>${v}</div>`).join('')+'</div>'+
  l.map(x=>`<button class="hm" data-e="${k}" data-id="${esc(x.id)}" style="padding:12px 14px"><span class="f"><span style="font-weight:700;font-size:14px">${esc(x.t)}</span><span style="background:${STS[x.st][1]};color:#111;border-radius:8px;padding:1px 8px;font-size:12px;font-weight:700;white-space:nowrap">${STS[x.st][0]}</span></span><small>${md2(x.s,x)} – ${md2(x.e,x)}${x.s<G.start?' · 전년에서 이어짐':''}${x.e>end?' · 다음 해로 이어짐':''}${x.a?` · <span style="color:#f1b8ee">일정 ${md(x.a)}${x.b&&x.b!==x.a?' – '+md(x.b):''}</span>`:''}</small>
