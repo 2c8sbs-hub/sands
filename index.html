@@ -265,7 +265,7 @@ function initCal(){db.collection('calnote').onSnapshot(s=>{notes=s.docs.map(d=>(
   if(d.nt!==undefined)return openNote(d.nt);
   if(d.pen)pen=d.pen;
   else if(d.mv!==undefined)calM=d.mv==='0'?new Date(new Date().getFullYear(),new Date().getMonth(),1):new Date(calM.getFullYear(),calM.getMonth()+ +d.mv,1);
-  else if(d.day){if(!calReady)return;const r=db.doc('cal/'+d.day);const v=eff(d.day)!==pen?pen:autoMark(d.day)?'n':null;if(v){marks[d.day]=v;r.set({c:v}).catch(fail)}else{delete marks[d.day];r.delete().catch(fail)}}
+  else if(d.day){if(!calReady)return;const r=db.doc('cal/'+d.day);const v=eff(d.day)!==pen?pen:autoMark(d.day)?'n':null;const [,mm,dd]=d.day.split('-');if(!confirm(`${+mm}월 ${+dd}일 ${v&&v!=='n'?`‘${PEN[v][1]}’(으)로 표시할까요?`:'표시를 지울까요?'}`))return;if(v){marks[d.day]=v;r.set({c:v}).catch(fail)}else{delete marks[d.day];r.delete().catch(fail)}}
   drawCal()})}
 const lastDay=()=>get('pd_'+tk)||cfg.start||today();
 const TONES={일반:['#e5484d','#f08c2e','#e8c11c','#30a46c','#3d70e6','#8b6fe8','#7d8494'],네온:['#ff1f6b','#ff6b00','#eaff00','#39ff14','#00f0ff','#2f6bff','#d300ff'],파스텔:['#ffb3ba','#ffd1a9','#fff1a8','#b8ecc4','#b5d8ff','#d5c6ff','#f8c8e4']};
