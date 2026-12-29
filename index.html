@@ -47,6 +47,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <style>body #sheets button{line-height:1.2}.tripbar em{font-style:normal;font-size:13px;opacity:.85;margin-left:4px;font-weight:600}.tripbar.small em{font-size:10px;margin-left:2px}</style>
 <style>body #sheets button{height:48px;padding:0 1px}body .tripbar,body .tripbar.small{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.yr{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px}.yl{border-right:2px solid #4a4d58;display:flex;align-items:center}.yl b{font-size:17px}.yb{display:grid;gap:8px}</style>
 <style>#ed textarea{width:100%;background:#0b0c0f;color:var(--ink);border:0;border-radius:22px;padding:11px 16px;font-family:inherit;line-height:1.45;resize:vertical}</style>
+<style>body .pl.tint{background:color-mix(in srgb,var(--c) 22%,#1c1d21);box-shadow:inset 5px 0 var(--c)}</style>
 </head><body><div id="login"><div id="dd"><span id="dd1"></span><span id="dd2"></span></div><input id="em" type="email" placeholder="이메일" autocomplete="username"><input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password"><button class="on" id="go">들어가기</button><small id="lmsg"></small></div><main><nav id="sheets" role="tablist"></nav><div id="empty" class="box sub" hidden></div><div id="y26" hidden><h1>2026</h1><div id="gv" style="margin-top:10px"></div></div><div id="y27" hidden><h1>2027</h1><div id="gv27" style="margin-top:10px"></div></div><div id="cal" hidden></div><div id="wed" hidden><h1>웨딩 준비</h1><div id="wedv"></div><div id="planv"></div></div><div id="home" hidden><h1>거주 일정</h1><div id="homev"></div></div><div id="ed" hidden></div>
 <style>.cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}.col h3{color:#111;border-radius:12px;padding:8px;margin:10px 0 4px;text-align:center;font-size:15px}
 .it{display:block;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid #2b2d33;padding:8px 4px;font-weight:400;font-size:13px;overflow-wrap:anywhere}.it b{display:block;text-align:right;font-size:14px}
@@ -205,7 +206,7 @@ SEED.gantt27=[];
 const SH={gantt27:{items:[],ready:false},gantt:{items:SEED.gantt,ready:false},plan:{items:SEED.plan,ready:false},wedding:{items:SEED.wedding,ready:false},home:{items:SEED.home,ready:false}};
 const TK={};
 function drawTickets(){const d=TK[tk];document.querySelectorAll('.kimg').forEach((x,i)=>{x.style.display='block';if(d)x.src=i?d.b:d.a;else x.removeAttribute('src')})}
-const PEN={r:['#ff5a52','자력 출근'],b:['#4d9bff','드랍 가능'],y:['#ffd23f','함께 출근']};
+const PEN={r:['#ff5a52','자력 출근'],b:['#4d9bff','드랍 가능'],y:['#ffd23f','함께 출근'],g:['#9aa0ac','미출근일']};
 let pen='r',marks={},calReady=false,calM=new Date(new Date().getFullYear(),new Date().getMonth(),1);
 // 2027-01-05·06부터 6일 주기 드랍 가능 (주말 제외, 3/31까지)
 function autoMark(k){const [y,m,d]=k.split('-').map(Number),t=Date.UTC(y,m-1,d),n=Math.round((t-Date.UTC(2027,0,5))/864e5),w=new Date(t).getUTCDay();
@@ -265,10 +266,16 @@ function initCal(){db.collection('calnote').onSnapshot(s=>{notes=s.docs.map(d=>(
   else if(d.day){if(!calReady)return;const r=db.doc('cal/'+d.day);const v=eff(d.day)!==pen?pen:autoMark(d.day)?'n':null;if(v){marks[d.day]=v;r.set({c:v}).catch(fail)}else{delete marks[d.day];r.delete().catch(fail)}}
   drawCal()})}
 const lastDay=()=>get('pd_'+tk)||cfg.start||today();
+const TONES={일반:['#e5484d','#f08c2e','#e8c11c','#30a46c','#3d70e6','#8b6fe8','#7d8494'],네온:['#ff1f6b','#ff6b00','#eaff00','#39ff14','#00f0ff','#2f6bff','#d300ff'],파스텔:['#ffb3ba','#ffd1a9','#fff1a8','#b8ecc4','#b5d8ff','#d5c6ff','#f8c8e4']};
+const okc=c=>/^#[0-9a-f]{6}$/i.test(c||'');
+function pickTone(cur,tone){tone=tone||Object.keys(TONES).find(k=>TONES[k].includes(cur))||'일반';const box=$('pl_colors');if(!box)return;
+ box.innerHTML=`<small>색상</small><div style="display:flex;gap:6px;margin:4px 0 8px">${Object.keys(TONES).map(k=>`<button type="button" value="t:${k}" class="${k===tone?'on':''}" style="flex:1;padding:6px">${k}톤</button>`).join('')}</div><div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center"><button type="button" value="" style="padding:5px 10px;font-size:12px;${cur?'':'outline:3px solid #fff'}">없음</button>${TONES[tone].map(c=>`<button type="button" value="${c}" aria-label="색상 ${c}" style="width:30px;height:30px;padding:0;border-radius:50%;background:${c};${c===cur?'outline:3px solid #fff':''}"></button>`).join('')}</div>`;
+ box.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const v=b.value;
+  if(v.startsWith('t:'))pickTone($('pl_c').value,v.slice(2));else{$('pl_c').value=v;pickTone(v,tone)}}}
 function planList(){const l=[...plans].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),base=cfg.start||l[0]?.date;let day='',h='';
  for(const p of l){if(p.date!==day){day=p.date;const n=Math.round((Date.parse(day)-Date.parse(base))/864e5)+1,d=new Date(day+'T00:00');
    h+=`<div class="dayline"><b>${n>0?'Day '+n:'출발 전'}</b><span>${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})</span></div>`}
-  h+=`<button class="pl" data-pl="${esc(p.id)}"><small>${esc(p.time)}${p.end?' ~ '+esc(p.end):''}</small>${p.time?'<br>':''}<b>${esc(p.title)}</b>${p.place?' · '+esc(p.place):''}${p.note?`<br><small style="white-space:pre-line">${esc(p.note)}</small>`:''}</button>`}
+  h+=`<button class="pl${okc(p.c)?' tint':''}" style="${okc(p.c)?'--c:'+p.c:''}" data-pl="${esc(p.id)}"><small>${esc(p.time)}${p.end?' ~ '+esc(p.end):''}</small>${p.time?'<br>':''}<b>${esc(p.title)}</b>${p.place?' · '+esc(p.place):''}${p.note?`<br><small style="white-space:pre-line">${esc(p.note)}</small>`:''}</button>`}
  return h+(l.length?'':'<p class="sub">아직 일정이 없어요.</p>')+'<button class="on" data-pl="" style="width:100%;margin-top:14px">+ 일정 추가</button>'}
 const tval=(h,m)=>h?h+':'+(m||'00'):'';
 function tsel(p,v,label){const [hh,mm]=String(v||'').split(':'),two=n=>String(n).padStart(2,'0'),
@@ -276,11 +283,11 @@ function tsel(p,v,label){const [hh,mm]=String(v||'').split(':'),two=n=>String(n)
  const mins=Array.from({length:12},(_,i)=>two(i*5));if(mm&&!mins.includes(mm)){mins.push(mm);mins.sort()}
  return `<div style="display:grid;grid-template-columns:5.5em minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center"><small>${label}</small><select name="${p}h" id="ed_${p}h" aria-label="${label} 시">${opt(Array.from({length:24},(_,i)=>two(i)),hh,'-- 시')}</select><select name="${p}m" id="ed_${p}m" aria-label="${label} 분">${opt(mins,mm,'-- 분')}</select></div>`}
 function openPlan(id){if(!ready)return;const p=id?plans.find(x=>x.id===id):{date:lastDay(),title:''};if(!p)return;const col=path('plans'),ed=$('ed'),key='pd_'+tk;ed.classList.remove('min');
- ed.innerHTML=`<input type="date" id="pl_d" aria-label="날짜" value="${esc(p.date)}">${tsel('s',p.time,'시작')}${tsel('e',p.end,'끝 (선택)')}<input id="pl_t" aria-label="할 일" value="${esc(p.title)}"><input id="pl_p" placeholder="장소 (선택)" value="${esc(p.place||'')}"><textarea id="pl_n" rows="2" placeholder="메모 (선택)" aria-label="메모">${esc(p.note||'')}</textarea><div style="display:flex;gap:8px"><button class="on" style="flex:1" id="plSave">저장</button>${id?'<button id="plDel">삭제</button>':''}<button id="plX">닫기</button></div>`;
- ed.hidden=false;$('plX').onclick=()=>ed.hidden=true;
+ ed.innerHTML=`<input type="date" id="pl_d" aria-label="날짜" value="${esc(p.date)}">${tsel('s',p.time,'시작')}${tsel('e',p.end,'끝 (선택)')}<input id="pl_t" aria-label="할 일" value="${esc(p.title)}"><input id="pl_p" placeholder="장소 (선택)" value="${esc(p.place||'')}"><textarea id="pl_n" rows="2" placeholder="메모 (선택)" aria-label="메모">${esc(p.note||'')}</textarea><input type="hidden" id="pl_c" value="${esc(p.c||'')}"><div id="pl_colors"></div><div style="display:flex;gap:8px"><button class="on" style="flex:1" id="plSave">저장</button>${id?'<button id="plDel">삭제</button>':''}<button id="plX">닫기</button></div>`;
+ ed.hidden=false;$('plX').onclick=()=>ed.hidden=true;pickTone(p.c||'');
  if(id)$('plDel').onclick=()=>{db.doc(col+'/'+id).delete().catch(fail);ed.hidden=true};
  $('plSave').onclick=()=>{const date=$('pl_d').value,title=$('pl_t').value.trim();if(!date||!title)return;
-  put(key,date);db.doc(col+'/'+(id||Date.now().toString(36)+Math.random().toString(36).slice(2,6))).set({date,title,time:tval($('ed_sh').value,$('ed_sm').value),end:tval($('ed_eh').value,$('ed_em').value),place:$('pl_p').value.trim(),note:$('pl_n').value.trim()}).catch(fail);ed.hidden=true}}
+  put(key,date);db.doc(col+'/'+(id||Date.now().toString(36)+Math.random().toString(36).slice(2,6))).set({date,title,time:tval($('ed_sh').value,$('ed_sm').value),end:tval($('ed_eh').value,$('ed_em').value),place:$('pl_p').value.trim(),note:$('pl_n').value.trim(),c:$('pl_c').value}).catch(fail);ed.hidden=true}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(b)openPlan(b.dataset.pl)});
 // 숙소 정보와 지도
 const LODGE={};
