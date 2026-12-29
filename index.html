@@ -272,10 +272,9 @@ function initCal(){db.collection('calnote').onSnapshot(s=>{notes=s.docs.map(d=>(
 const lastDay=()=>get('pd_'+tk)||cfg.start||today();
 const TONES={일반:['#e5484d','#f08c2e','#e8c11c','#30a46c','#3d70e6','#8b6fe8','#7d8494'],네온:['#ff1f6b','#ff6b00','#eaff00','#39ff14','#00f0ff','#2f6bff','#d300ff'],파스텔:['#ffb3ba','#ffd1a9','#fff1a8','#b8ecc4','#b5d8ff','#d5c6ff','#f8c8e4']};
 const okc=c=>/^#[0-9a-f]{6}$/i.test(c||'');
-function pickTone(cur,tone){tone=tone||Object.keys(TONES).find(k=>TONES[k].includes(cur))||'일반';const box=$('pl_colors');if(!box)return;
- box.innerHTML=`<small>색상</small><div style="display:flex;gap:6px;margin:4px 0 8px">${Object.keys(TONES).map(k=>`<button type="button" value="t:${k}" class="${k===tone?'on':''}" style="flex:1;padding:6px">${k}톤</button>`).join('')}</div><div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center"><button type="button" value="" style="padding:5px 10px;font-size:12px;${cur?'':'outline:3px solid #fff'}">없음</button>${TONES[tone].map(c=>`<button type="button" value="${c}" aria-label="색상 ${c}" style="width:30px;height:30px;padding:0;border-radius:50%;background:${c};${c===cur?'outline:3px solid #fff':''}"></button>`).join('')}</div>`;
- box.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const v=b.value;
-  if(v.startsWith('t:'))pickTone($('pl_c').value,v.slice(2));else{$('pl_c').value=v;pickTone(v,tone)}}}
+function pickTone(cur){const box=$('pl_colors');if(!box)return;
+ box.innerHTML=`<small>색상</small><div style="display:grid;grid-template-columns:repeat(7,30px);justify-content:space-between;gap:8px 4px;margin:6px 0 8px">${Object.values(TONES).flat().map(c=>`<button type="button" value="${c}" aria-label="색상 ${c}" style="width:30px;height:30px;padding:0;border-radius:50%;background:${c};${c===cur?'outline:3px solid #fff':''}"></button>`).join('')}</div><button type="button" value="" style="padding:5px 10px;font-size:12px;${cur?'':'outline:3px solid #fff'}">없음</button>`;
+ box.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();$('pl_c').value=b.value;pickTone(b.value)}}
 function planList(){const l=[...plans].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),base=cfg.start||l[0]?.date;let day='',h='';
  for(const p of l){if(p.date!==day){day=p.date;const n=Math.round((Date.parse(day)-Date.parse(base))/864e5)+1,d=new Date(day+'T00:00');
    h+=`<div class="dayline"><b>${n>0?'Day '+n:'출발 전'}</b><span>${d.getMonth()+1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})</span></div>`}
