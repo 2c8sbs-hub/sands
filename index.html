@@ -212,7 +212,8 @@ const PEN={r:['#ff5a52','자력 출근'],b:['#4d9bff','드랍 가능'],y:['#ffd2
 let pen='r',marks={},calReady=false,calM=new Date(new Date().getFullYear(),new Date().getMonth(),1);
 // 2027-01-05·06부터 6일 주기 드랍 가능 (주말 제외, 3/31까지)
 function autoMark(k){const [y,m,d]=k.split('-').map(Number),t=Date.UTC(y,m-1,d),n=Math.round((t-Date.UTC(2027,0,5))/864e5),w=new Date(t).getUTCDay();
- return n>=0&&k<='2027-03-31'&&n%6<2&&w>0&&w<6?'b':undefined}
+ if(w===0||w===6||HOL[k])return 'g';
+ return n>=0&&k<='2027-03-31'&&n%6<2?'b':undefined}
 const eff=k=>marks[k]??autoMark(k);
 let evs=[],notes=[];
 const mkey=()=>`${calM.getFullYear()}-${String(calM.getMonth()+1).padStart(2,'0')}`;
