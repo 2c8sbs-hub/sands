@@ -294,13 +294,16 @@ function tsel(p,v,label){const [hh,mm]=String(v||'').split(':'),two=n=>String(n)
  opt=(a,cur,none)=>`<option value="">${none}</option>`+a.map(x=>`<option ${x===cur?'selected':''}>${x}</option>`).join('');
  const mins=Array.from({length:12},(_,i)=>two(i*5));if(mm&&!mins.includes(mm)){mins.push(mm);mins.sort()}
  return `<div style="display:grid;grid-template-columns:5.5em minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center"><small>${label}</small><select name="${p}h" id="ed_${p}h" aria-label="${label} 시">${opt(Array.from({length:24},(_,i)=>two(i)),hh,'-- 시')}</select><select name="${p}m" id="ed_${p}m" aria-label="${label} 분">${opt(mins,mm,'-- 분')}</select></div>`}
+function planMenu(id){if(!ready)return;const p=plans.find(x=>x.id===id);if(!p)return;const col=path('plans'),ed=$('ed');ed.classList.remove('min');
+ ed.innerHTML=`<b style="text-align:center;overflow-wrap:anywhere">${esc(p.title)}</b><button class="on" id="pmEdit">수정</button><button id="pmDel" style="color:#ff8a70">삭제</button><button id="pmX">닫기</button>`;
+ ed.hidden=false;$('pmEdit').onclick=()=>openPlan(id);$('pmDel').onclick=()=>{db.doc(col+'/'+id).delete().catch(fail);ed.hidden=true};$('pmX').onclick=()=>ed.hidden=true}
 function openPlan(id){if(!ready)return;const p=id?plans.find(x=>x.id===id):{date:lastDay(),title:''};if(!p)return;const col=path('plans'),ed=$('ed'),key='pd_'+tk;ed.classList.remove('min');
  ed.innerHTML=`<input type="date" id="pl_d" aria-label="날짜" value="${esc(p.date)}">${tsel('s',p.time,'시작')}${tsel('e',p.end,'끝 (선택)')}<input id="pl_t" aria-label="할 일" value="${esc(p.title)}"><input id="pl_p" placeholder="장소 (선택)" value="${esc(p.place||'')}"><textarea id="pl_n" rows="2" placeholder="메모 (선택)" aria-label="메모">${esc(p.note||'')}</textarea><input type="hidden" id="pl_c" value="${esc(p.c||'')}"><div id="pl_colors"></div><div style="display:flex;gap:8px"><button class="on" style="flex:1" id="plSave">저장</button>${id?'<button id="plDel">삭제</button>':''}<button id="plX">닫기</button></div>`;
  ed.hidden=false;$('plX').onclick=()=>ed.hidden=true;pickTone(p.c||'');
  if(id)$('plDel').onclick=()=>{db.doc(col+'/'+id).delete().catch(fail);ed.hidden=true};
  $('plSave').onclick=()=>{const date=$('pl_d').value,title=$('pl_t').value.trim();if(!date||!title)return;
   put(key,date);db.doc(col+'/'+(id||Date.now().toString(36)+Math.random().toString(36).slice(2,6))).set({date,title,time:tval($('ed_sh').value,$('ed_sm').value),end:tval($('ed_eh').value,$('ed_em').value),place:$('pl_p').value.trim(),note:$('pl_n').value.trim(),c:$('pl_c').value}).catch(fail);ed.hidden=true}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(b)openPlan(b.dataset.pl)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pl]');if(b)b.dataset.pl?planMenu(b.dataset.pl):openPlan('')});
 // 숙소 정보와 지도
 const LODGE={};
 function drawLodge(){const x=LODGE[tk]||{},f=(k,p,t='text')=>`<label style="font-size:13px">${p}<input id="lg_${k}" type="${t}" value="${esc(x[k]||'')}"></label>`,q=x.address||x.name;
