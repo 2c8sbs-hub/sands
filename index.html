@@ -317,20 +317,20 @@ async function loadHol(y){if(holDone[y])return;holDone[y]=1;
 const subEl=document.createElement('div');let subUrl='',subSt='초지',subOpen=false,subBody='',subSeq=0;
 function drawSub(){const chip=(a,t,on)=>`<button data-s="${a}" class="${on?'on':''}" style="padding:8px 14px">${t}</button>`;
  subEl.innerHTML=`<button data-s="open" style="width:100%;margin-top:10px">🚇 지하철 실시간 도착</button>`+(subOpen?`<div class="box" style="padding:14px">${subUrl?`<div style="display:flex;gap:6px">${chip('초지','초지',subSt==='초지')}${chip('고잔','고잔',subSt==='고잔')}${chip('load','⟳',false)}${chip('edit','주소 변경',false)}</div>${subBody}`:`<small>Apps Script 웹 앱 주소(/exec)를 붙여넣으세요.</small><input id="sub_url" placeholder="https://script.google.com/macros/s/…/exec" style="width:100%;margin-top:8px"><button data-s="save" class="on" style="width:100%;margin-top:8px">저장</button>`}</div>`:'')}
-async function loadSub(){if(!subUrl)return;const n=++subSeq,st=subSt;subBody='<p class="sub">불러오는 중…</p>';drawSub();
+async function loadSub(silent){if(!subUrl)return;const n=++subSeq,st=subSt;if(!silent){subBody='<p class="sub">불러오는 중…</p>';drawSub()}
  try{const j=await(await fetch(subUrl+'?station='+encodeURIComponent(st),{cache:'no-store'})).json();if(n!==subSeq)return;
   const all=j.realtimeArrivalList||[],err=j.errorMessage?.message||j.message||'';
   const groups=[['1004','4호선',{상행:'불암산 방면',하행:'오이도 방면'}]];
   if(st==='초지')groups.push(['1075','수인분당선',{상행:'청량리·왕십리 방면',하행:'인천·오이도 방면'}]);
   subBody=groups.map(([id,name,dir])=>{const list=all.filter(x=>x.subwayId===id);
-   return `<div style="margin-top:14px;padding:4px 10px;border-radius:8px;font-weight:800;color:#111;background:${id==='1004'?'#4db8f0':'#f5c400'}">${name}</div>`+['상행','하행'].map(d=>`<b style="display:block;margin-top:10px">${d} (${dir[d]})</b>`+(list.filter(x=>x.updnLine===d).slice(0,3).map(x=>`<div style="padding:6px 0;border-bottom:1px solid #2b2d33">${/급/.test(x.btrainSttus||'')?'<span style="color:#ff453a;font-weight:800">(급)</span> ':''}${esc(x.trainLineNm)}<br><small>${esc(x.arvlMsg2)} · ${esc(String(x.recptnDt||'').slice(11,19))} 기준</small></div>`).join('')||'<p class="sub">지금 표시할 열차가 없어요.</p>')).join('')}).join('')+(!all.length&&err?`<p class="sub">${esc(err)}</p>`:'')}
+   return `<div style="margin-top:14px;padding:4px 10px;border-radius:8px;font-weight:800;color:#111;background:${id==='1004'?'#4db8f0':'#f5c400'}">${name}</div>`+['상행','하행'].map(d=>`<b style="display:block;margin-top:10px">${d} (${dir[d]})</b>`+(list.filter(x=>x.updnLine===d).slice(0,3).map(x=>`<div style="padding:6px 0;border-bottom:1px solid #2b2d33">${/급/.test(x.btrainSttus||'')?'<span style="color:#ff453a;font-weight:800">(급)</span> ':''}${esc(x.trainLineNm)}<br><small>${esc(x.arvlMsg2)} · ${esc(String(x.recptnDt||'').slice(11,19))} 기준</small></div>`).join('')||'<p class="sub">지금 표시할 열차가 없어요.</p>')).join('')}).join('')+(!all.length&&err?`<p class="sub">${esc(err)}</p>`:'')+`<p class="sub" style="text-align:right">20초마다 자동 갱신 · ${new Date().toTimeString().slice(0,8)} 조회</p>`}
  catch(e){if(n!==subSeq)return;subBody='<p class="sub">불러오지 못했어요. 중계 주소와 배포 설정(액세스: 모든 사용자)을 확인하세요.</p>'}drawSub()}
 subEl.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;const a=b.dataset.s;
  if(a==='open'){subOpen=!subOpen;drawSub();if(subOpen)loadSub()}
  else if(a==='save'){const v=$('sub_url').value.trim();if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(v))return;subUrl=v;db.doc('settings/subway').set({url:v}).catch(fail);loadSub()}
  else if(a==='edit'){subUrl='';drawSub()}
  else{if(a!=='load')subSt=a;loadSub()}});
-function initSub(){db.doc('settings/subway').onSnapshot(s=>{const u=s.exists?s.data().url:'';if(u&&u!==subUrl){subUrl=u;drawSub()}},fail);drawSub()}
+function initSub(){setInterval(()=>{if(subOpen&&subUrl&&!document.hidden&&!$('cal').hidden)loadSub(true)},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&subOpen&&!$('cal').hidden)loadSub(true)});db.doc('settings/subway').onSnapshot(s=>{const u=s.exists?s.data().url:'';if(u&&u!==subUrl){subUrl=u;drawSub()}},fail);drawSub()}
 // 누가 수정했는지: 점 표시와 마지막 수정 정보
 const SRC={},ME=()=>get('who');
 const metaOf=id=>{if(!id)return;for(const k in SRC)if(SRC[k][id])return SRC[k][id]};
