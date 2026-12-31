@@ -240,8 +240,7 @@ function drawCal(){setTimeout(loadWx);loadHol(calM.getFullYear());const y=calM.g
    cells+=`<button class="bar" data-ev="${esc(x.id)}" style="grid-column:${from+1}/${to+2};grid-row:${l+2};background:${hex(x.c)};color:${ink(x.c)}">${esc(x.t)}</button>`});
   weeks+=`<div class="wk">${cells}</div>`}
  $('cal').innerHTML=`<div class="mhead"><button data-mv="-1" aria-label="이전 달">‹</button><h1>${y}년 ${m+1}월</h1><button data-mv="1" aria-label="다음 달">›</button><span class="mwx">${wxHtml()}</span></div><div class="mtools"><div class="pens" style="display:grid;grid-template-columns:auto auto;gap:6px">${Object.entries(PEN).map(([k,[c,t]])=>`<button data-pen="${k}" aria-pressed="${pen===k}" style="display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:13px;${pen===k?'outline:2px solid '+c:'opacity:.6'}"><i style="width:14px;height:14px;border-radius:50%;border:3px solid ${c}"></i>${t}</button>`).join('')}</div></div>
- <div class="wk" style="margin-top:14px;border:0;min-height:0;text-align:center">${[...'일월화수목금토'].map((d,i)=>`<small style="${i===0?'color:#ff8a80':i===6?'color:#8ab8ff':''}">${d}</small>`).join('')}</div>${weeks}
- <p style="text-align:center;font-weight:700;margin:8px 0 0">평일 오전 8시 15분 <span style="color:#ff453a">(급)</span>불암산행 기준</p>
+ <p style="text-align:right;font-size:8px;font-weight:700;margin:8px 2px 0">평일 오전 8시 15분 <span style="color:#ff453a">(급)</span>불암산행 기준</p><div class="wk" style="margin-top:4px;border:0;min-height:0;text-align:center">${[...'일월화수목금토'].map((d,i)=>`<small style="${i===0?'color:#ff8a80':i===6?'color:#8ab8ff':''}">${d}</small>`).join('')}</div>${weeks}
  <button class="on" data-ev="" style="width:100%;margin-top:12px">+ 일정 추가</button>
  <div class="box" style="padding:14px 16px"><b style="font-size:16px">이 달의 중요일정</b>${notes.filter(x=>x.m===mkey()).sort((a,b)=>a.id.localeCompare(b.id)).map(x=>`<button class="nt" data-nt="${esc(x.id)}" style="border-left:4px solid ${hex(x.c)}">${esc(x.t)}</button>`).join('')||'<p class="sub" style="margin:8px 0">아직 없어요.</p>'}<button data-nt="" style="width:100%;margin-top:10px">+ 중요일정 추가</button></div>
  <p class="sub">날짜를 누르면 선택한 색의 원이 그려져요. 막대를 누르면 일정을 수정할 수 있어요.</p>`;
@@ -370,13 +369,19 @@ function wrap(raw){const last={},rec=(k,o)=>{SRC[k]=o;setTimeout(decorate)};
     return r.set(d)},
    onSnapshot:(f,e)=>r.onSnapshot(s=>{const d=s.exists?s.data():null,o={};if(d){if(Array.isArray(d.items)){last[p]=d.items;d.items.forEach(x=>{if(x.u)o[x.id]=x})}else if(d.u)o[p]=d}rec(p,o);f(s)},e)}},
   collection:n=>({onSnapshot:(f,e)=>raw.collection(n).onSnapshot(s=>{const o={};s.docs.forEach(x=>{const d=x.data();if(d.u)o[x.id]=d});rec(n,o);f(s)},e)})}}
+let seen={},mine=get('seen')||{};
+const unseen=(id,m)=>seen[id]!==m.uat&&mine[id]!==m.uat;
+function markSeen(id){const m=metaOf(id);if(!m)return;
+ if(m.u===ME()){mine[id]=m.uat;put('seen',mine)}else{seen[id]=m.uat;firebase.firestore().doc('seen/all').set({[id]:m.uat},{merge:true}).catch(()=>{})}
+ setTimeout(decorate)}
 function decorate(){document.querySelectorAll('main [data-id],main [data-pl],main [data-day],main [data-ev],main [data-nt],main [data-del]').forEach(el=>{
-  if(el.closest('#ed'))return;const d=el.dataset,del=d.del!==undefined,m=metaOf(d.id||d.pl||d.day||d.ev||d.nt||(del?d.del.split('/')[1]:'')),t=del?el.closest('.card'):el;if(!t)return;
-  if(m){if(t.dataset.u!==m.u)t.dataset.u=m.u}else if(t.dataset.u)delete t.dataset.u;
+  if(el.closest('#ed'))return;const d=el.dataset,del=d.del!==undefined,id=d.id||d.pl||d.day||d.ev||d.nt||(del?d.del.split('/')[1]:''),m=metaOf(id),t=del?el.closest('.card'):el;if(!t)return;
+  if(m&&unseen(id,m)){if(t.dataset.u!==m.u)t.dataset.u=m.u;t.dataset.k=id}else if(t.dataset.u)delete t.dataset.u;
   if(del&&m&&!t.querySelector('.uinfo'))t.insertAdjacentHTML('beforeend',`<small class="uinfo">${esc(uText(m))}</small>`)});
  const lg=$('lodge'),m=metaOf('lodge/'+tk);if(lg&&m&&lg.firstElementChild&&!lg.querySelector('.uinfo'))lg.insertAdjacentHTML('beforeend',`<small class="uinfo">${esc(uText(m))}</small>`)}
 let lastId='';
-function watchWho(){document.addEventListener('click',e=>{if(e.target.closest('#ed'))return;const t=e.target.closest('[data-id],[data-pl],[data-ev],[data-nt],[data-day],[data-sheet]');if(t)lastId=t.dataset.id||t.dataset.pl||t.dataset.ev||t.dataset.nt||'';else if(e.target.closest('button'))lastId=''},true);
+function watchWho(){document.addEventListener('click',e=>{const t=e.target.closest('[data-u]');if(t&&t.dataset.k)markSeen(t.dataset.k)},true);
+ document.addEventListener('click',e=>{if(e.target.closest('#ed'))return;const t=e.target.closest('[data-id],[data-pl],[data-ev],[data-nt],[data-day],[data-sheet]');if(t)lastId=t.dataset.id||t.dataset.pl||t.dataset.ev||t.dataset.nt||'';else if(e.target.closest('button'))lastId=''},true);
  new MutationObserver(()=>{decorate();const ed=$('ed'),m=metaOf(lastId);if(m&&!ed.hidden&&ed.firstElementChild&&!ed.querySelector('.uinfo'))ed.insertAdjacentHTML('beforeend',`<small class="uinfo">${esc(uText(m))}</small>`)}).observe(document.querySelector('main'),{childList:true,subtree:true})}
 function askWho(force){const tag=$('whoami');
  const show=()=>{if(tag)tag.textContent=ME()?`이 기기: ${ME()} (바꾸기)`:'이 기기 사용자 선택'};
@@ -390,7 +395,7 @@ const wxHtml=()=>wx?`<span style="margin:4px 6px 0 auto;display:grid;justify-ite
 async function loadWx(){if(Date.now()-wxAt<6e5)return;wxAt=Date.now();
  try{const j=await(await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.3219&longitude=126.8309&current=temperature_2m&daily=weather_code&forecast_days=1&timezone=Asia%2FSeoul',{cache:'no-store'})).json();
   wx={temp:j.current.temperature_2m,code:j.daily.weather_code[0]};if(Number.isFinite(wx.temp))drawCal();else wx=null}catch(e){wxAt=0}}
-function initSheets(){initSub();initLodge();initCal();for(const [k,p] of [['khh','sheet/tickets'],['tak','sheet/tickets_tak'],['sha','sheet/tickets_sha']])db.doc(p).onSnapshot(s=>{TK[k]=s.exists?s.data():null;drawTickets()},fail);for(const k in SH){if(!db){SH[k].items=get('sheet_'+k)||SEED[k];SH[k].ready=true;continue}
+function initSheets(){firebase.firestore().doc('seen/all').onSnapshot(s=>{seen=s.exists?s.data():{};decorate()},()=>{});initSub();initLodge();initCal();for(const [k,p] of [['khh','sheet/tickets'],['tak','sheet/tickets_tak'],['sha','sheet/tickets_sha']])db.doc(p).onSnapshot(s=>{TK[k]=s.exists?s.data():null;drawTickets()},fail);for(const k in SH){if(!db){SH[k].items=get('sheet_'+k)||SEED[k];SH[k].ready=true;continue}
  db.doc('sheet/'+k).onSnapshot(s=>{if(s.exists)SH[k].items=s.data().items;if(!s.metadata?.fromCache)SH[k].ready=true;drawSheets()},fail)}drawSheets()}
 function drawPlan(){const l=SH.plan.items,sum=a=>a.reduce((s,x)=>s+x.v,0),col={12:'#ff9b9b',1:'#ffff7d',2:'#b7b7ff'};
  $('planv').innerHTML=`<h3 style="background:#ffff7d;color:#111;text-align:center;border-radius:12px;padding:8px;margin:20px 0 0">지출 예정액</h3>`+[...new Set(l.map(x=>x.m))].sort((a,b)=>a%12-b%12).map(m=>{const g=l.filter(x=>x.m===m);return `<div class="f" style="color:#111;background:${col[m]||'#d6d7dc'};border-radius:10px;padding:6px 12px;margin-top:8px"><b>${m}월</b><b>${won(sum(g))}</b></div>`+g.map(x=>`<button class="it f" style="display:flex" data-e="plan" data-id="${esc(x.id)}"><span>${esc(x.n)}</span><b style="white-space:nowrap">${won(x.v)}</b></button>`).join('')}).join('')+`<button style="width:100%;margin-top:8px" data-e="plan">+ 예정 항목 추가</button><div class="box f"><span class="sub">TOTAL</span><b style="font-size:20px">${won(sum(l))}</b></div>`}
