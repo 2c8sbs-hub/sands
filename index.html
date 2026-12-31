@@ -236,7 +236,7 @@ function drawCal(){setTimeout(loadWx);loadHol(calM.getFullYear());const y=calM.g
  <button class="on" data-ev="" style="width:100%;margin-top:12px">+ 일정 추가</button>
  <div class="box" style="padding:14px 16px"><b style="font-size:16px">이 달의 중요일정</b>${notes.filter(x=>x.m===mkey()).sort((a,b)=>a.id.localeCompare(b.id)).map(x=>`<button class="nt" data-nt="${esc(x.id)}" style="border-left:4px solid ${hex(x.c)}">${esc(x.t)}</button>`).join('')||'<p class="sub" style="margin:8px 0">아직 없어요.</p>'}<button data-nt="" style="width:100%;margin-top:10px">+ 중요일정 추가</button></div>
  <p class="sub">날짜를 누르면 선택한 색의 원이 그려져요. 막대를 누르면 일정을 수정할 수 있어요.</p>`;
- $('cal').querySelector?.('[data-ev=""]')?.before(subEl)}
+ $('cal').querySelector?.('[data-ev=""]')?.before(subEl,busEl)}
 function openNote(id){if(!calReady)return;const x=notes.find(i=>i.id===id)||{t:'',c:'#d32752',m:mkey()},ed=$('ed');ed.classList.remove('min');
  ed.innerHTML=`<small>${esc(x.m.replace('-','년 '))}월 중요일정</small><input id="nt_t" placeholder="내용" aria-label="내용" value="${esc(x.t)}">
  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${['#d32752','#3d70e6','#f5bd12','#35a96b','#8b6fe8','#f1a8d8','#6b7080'].map(c=>`<button type="button" class="sw" value="${c}" aria-label="색상 ${c}" style="width:32px;height:32px;padding:0;border-radius:50%;background:${c}"></button>`).join('')}<input type="color" id="nt_c" aria-label="직접 선택" value="${hex(x.c)}" style="width:44px;height:36px;padding:2px"></div>
@@ -330,7 +330,18 @@ subEl.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest(
  else if(a==='save'){const v=$('sub_url').value.trim();if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(v))return;subUrl=v;db.doc('settings/subway').set({url:v}).catch(fail);loadSub()}
  else if(a==='edit'){subUrl='';drawSub()}
  else{if(a!=='load')subSt=a;loadSub()}});
-function initSub(){setInterval(()=>{if(subOpen&&subUrl&&!document.hidden&&!$('cal').hidden)loadSub(true)},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&subOpen&&!$('cal').hidden)loadSub(true)});db.doc('settings/subway').onSnapshot(s=>{const u=s.exists?s.data().url:'';if(u&&u!==subUrl){subUrl=u;drawSub()}},fail);drawSub()}
+// 버스 실시간 도착 (같은 Apps Script, ?bus=1)
+const busEl=document.createElement('div');let busOpen=false,busBody='';
+function drawBus(){busEl.innerHTML=`<button data-b="open" style="width:100%;margin-top:10px">🚌 버스 실시간 도착</button>`+(busOpen?`<div class="box" style="padding:14px">${subUrl?busBody:'<small>지하철 창에서 Apps Script 주소를 먼저 저장하세요.</small>'}</div>`:'')}
+const busLine=(t,n)=>t===''||t==null?'':`${esc(t)}분 (${esc(n)}정류장 전)`;
+async function loadBus(silent){if(!subUrl)return;if(!silent){busBody='<p class="sub">불러오는 중…</p>';drawBus()}
+ try{const j=await(await fetch(subUrl+'?bus=1',{cache:'no-store'})).json();
+  if(j.error)busBody=`<p class="sub">${esc(j.error)}</p>`;
+  else if(!j.stops)busBody='<p class="sub">Apps Script를 새 코드로 다시 배포해 주세요.</p>';
+  else busBody=(j.stops.map(s=>`<b style="display:block;margin-top:10px">${esc(s.name)} <small>${esc(s.no)}</small></b>`+(s.list.map(x=>`<div style="padding:6px 0;border-bottom:1px solid #2b2d33"><b>${esc(x.route)}</b> · ${busLine(x.t1,x.n1)||'도착 정보 없음'}${busLine(x.t2,x.n2)?`<br><small>다음 ${busLine(x.t2,x.n2)}</small>`:''}</div>`).join('')||'<p class="sub">5609·3102 도착 정보가 없어요.</p>')).join('')||'<p class="sub">정류장을 찾지 못했어요.</p>')+`<p class="sub" style="text-align:right">20초마다 자동 갱신 · ${new Date().toTimeString().slice(0,8)} 조회</p>`}
+ catch(e){busBody='<p class="sub">불러오지 못했어요. 배포 설정을 확인하세요.</p>'}drawBus()}
+busEl.addEventListener('click',e=>{e.stopPropagation();if(!e.target.closest('button'))return;busOpen=!busOpen;drawBus();if(busOpen)loadBus()});
+function initSub(){drawBus();setInterval(()=>{if(busOpen&&!document.hidden&&!$('cal').hidden)loadBus(true)},20000);setInterval(()=>{if(subOpen&&subUrl&&!document.hidden&&!$('cal').hidden)loadSub(true)},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&subOpen&&!$('cal').hidden)loadSub(true)});db.doc('settings/subway').onSnapshot(s=>{const u=s.exists?s.data().url:'';if(u&&u!==subUrl){subUrl=u;drawSub()}},fail);drawSub()}
 // 누가 수정했는지: 점 표시와 마지막 수정 정보
 const SRC={},ME=()=>get('who');
 const metaOf=id=>{if(!id)return;for(const k in SRC)if(SRC[k][id])return SRC[k][id]};
