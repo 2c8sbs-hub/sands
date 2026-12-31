@@ -229,8 +229,8 @@ function drawCal(){setTimeout(loadWx);loadHol(calM.getFullYear());const y=calM.g
    const from=x.s<days[0]?0:days.indexOf(x.s),to=x.e>days[6]?6:days.indexOf(x.e);let l=0;while(lanes[l]>=from)l++;lanes[l]=to;
    cells+=`<button class="bar" data-ev="${esc(x.id)}" style="grid-column:${from+1}/${to+2};grid-row:${l+2};background:${hex(x.c)};color:${ink(x.c)}">${esc(x.t)}</button>`});
   weeks+=`<div class="wk">${cells}</div>`}
- $('cal').innerHTML=`<div class="f" style="align-items:flex-start"><div><div style="display:flex;align-items:center;gap:6px"><h1 style="font-size:20px;white-space:nowrap">${y}년 ${m+1}월</h1>${wxHtml()}</div><div style="display:flex;gap:6px;margin-top:10px"><button data-mv="-1" aria-label="이전 달">‹</button><button data-mv="0">오늘</button><button data-mv="1" aria-label="다음 달">›</button></div></div>
- <div class="pens" style="display:grid;grid-template-columns:auto auto;gap:6px">${Object.entries(PEN).map(([k,[c,t]])=>`<button data-pen="${k}" aria-pressed="${pen===k}" style="display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:13px;${pen===k?'outline:2px solid '+c:'opacity:.6'}"><i style="width:14px;height:14px;border-radius:50%;border:3px solid ${c}"></i>${t}</button>`).join('')}</div></div>
+ $('cal').innerHTML=`<div class="f" style="align-items:flex-start"><div><div style="display:flex;align-items:center;gap:6px"><h1 style="font-size:20px;white-space:nowrap">${y}년 ${m+1}월</h1></div><div style="display:flex;gap:6px;margin-top:10px"><button data-mv="-1" aria-label="이전 달">‹</button><button data-mv="0">오늘</button><button data-mv="1" aria-label="다음 달">›</button></div></div>
+ ${wxHtml()}<div class="pens" style="display:grid;grid-template-columns:auto auto;gap:6px">${Object.entries(PEN).map(([k,[c,t]])=>`<button data-pen="${k}" aria-pressed="${pen===k}" style="display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:13px;${pen===k?'outline:2px solid '+c:'opacity:.6'}"><i style="width:14px;height:14px;border-radius:50%;border:3px solid ${c}"></i>${t}</button>`).join('')}</div></div>
  <div class="wk" style="margin-top:14px;border:0;min-height:0;text-align:center">${[...'일월화수목금토'].map((d,i)=>`<small style="${i===0?'color:#ff8a80':i===6?'color:#8ab8ff':''}">${d}</small>`).join('')}</div>${weeks}
  <p style="text-align:center;font-weight:700;margin:8px 0 0">평일 오전 8시 15분 <span style="color:#ff453a">(급)</span>불암산행 기준</p>
  <button class="on" data-ev="" style="width:100%;margin-top:12px">+ 일정 추가</button>
@@ -316,11 +316,14 @@ async function loadHol(y){if(holDone[y])return;holDone[y]=1;
 // 4호선 실시간 도착 (Apps Script 중계)
 const subEl=document.createElement('div');let subUrl='',subSt='초지',subOpen=false,subBody='',subSeq=0;
 function drawSub(){const chip=(a,t,on)=>`<button data-s="${a}" class="${on?'on':''}" style="padding:8px 14px">${t}</button>`;
- subEl.innerHTML=`<button data-s="open" style="width:100%;margin-top:10px">🚇 4호선 실시간 도착</button>`+(subOpen?`<div class="box" style="padding:14px">${subUrl?`<div style="display:flex;gap:6px">${chip('초지','초지',subSt==='초지')}${chip('고잔','고잔',subSt==='고잔')}${chip('load','⟳',false)}${chip('edit','주소 변경',false)}</div>${subBody}`:`<small>Apps Script 웹 앱 주소(/exec)를 붙여넣으세요.</small><input id="sub_url" placeholder="https://script.google.com/macros/s/…/exec" style="width:100%;margin-top:8px"><button data-s="save" class="on" style="width:100%;margin-top:8px">저장</button>`}</div>`:'')}
+ subEl.innerHTML=`<button data-s="open" style="width:100%;margin-top:10px">🚇 지하철 실시간 도착</button>`+(subOpen?`<div class="box" style="padding:14px">${subUrl?`<div style="display:flex;gap:6px">${chip('초지','초지',subSt==='초지')}${chip('고잔','고잔',subSt==='고잔')}${chip('load','⟳',false)}${chip('edit','주소 변경',false)}</div>${subBody}`:`<small>Apps Script 웹 앱 주소(/exec)를 붙여넣으세요.</small><input id="sub_url" placeholder="https://script.google.com/macros/s/…/exec" style="width:100%;margin-top:8px"><button data-s="save" class="on" style="width:100%;margin-top:8px">저장</button>`}</div>`:'')}
 async function loadSub(){if(!subUrl)return;const n=++subSeq,st=subSt;subBody='<p class="sub">불러오는 중…</p>';drawSub();
  try{const j=await(await fetch(subUrl+'?station='+encodeURIComponent(st),{cache:'no-store'})).json();if(n!==subSeq)return;
-  const list=(j.realtimeArrivalList||[]).filter(x=>x.subwayId==='1004'),err=j.errorMessage?.message||j.message||'';
-  subBody=['상행','하행'].map(d=>`<b style="display:block;margin-top:12px">${d==='상행'?'상행 (불암산 방면)':'하행 (오이도 방면)'}</b>`+(list.filter(x=>x.updnLine===d).slice(0,3).map(x=>`<div style="padding:6px 0;border-bottom:1px solid #2b2d33">${/급/.test(x.btrainSttus||'')?'<span style="color:#ff453a;font-weight:800">(급)</span> ':''}${esc(x.trainLineNm)}<br><small>${esc(x.arvlMsg2)} · ${esc(String(x.recptnDt||'').slice(11,19))} 기준</small></div>`).join('')||'<p class="sub">지금 표시할 열차가 없어요.</p>')).join('')+(!list.length&&err?`<p class="sub">${esc(err)}</p>`:'')}
+  const all=j.realtimeArrivalList||[],err=j.errorMessage?.message||j.message||'';
+  const groups=[['1004','4호선',{상행:'불암산 방면',하행:'오이도 방면'}]];
+  if(st==='초지')groups.push(['1075','수인분당선',{상행:'청량리·왕십리 방면',하행:'인천·오이도 방면'}]);
+  subBody=groups.map(([id,name,dir])=>{const list=all.filter(x=>x.subwayId===id);
+   return `<div style="margin-top:14px;padding:4px 10px;border-radius:8px;font-weight:800;color:#111;background:${id==='1004'?'#4db8f0':'#f5c400'}">${name}</div>`+['상행','하행'].map(d=>`<b style="display:block;margin-top:10px">${d} (${dir[d]})</b>`+(list.filter(x=>x.updnLine===d).slice(0,3).map(x=>`<div style="padding:6px 0;border-bottom:1px solid #2b2d33">${/급/.test(x.btrainSttus||'')?'<span style="color:#ff453a;font-weight:800">(급)</span> ':''}${esc(x.trainLineNm)}<br><small>${esc(x.arvlMsg2)} · ${esc(String(x.recptnDt||'').slice(11,19))} 기준</small></div>`).join('')||'<p class="sub">지금 표시할 열차가 없어요.</p>')).join('')}).join('')+(!all.length&&err?`<p class="sub">${esc(err)}</p>`:'')}
  catch(e){if(n!==subSeq)return;subBody='<p class="sub">불러오지 못했어요. 중계 주소와 배포 설정(액세스: 모든 사용자)을 확인하세요.</p>'}drawSub()}
 subEl.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;const a=b.dataset.s;
  if(a==='open'){subOpen=!subOpen;drawSub();if(subOpen)loadSub()}
@@ -356,7 +359,7 @@ function askWho(force){const tag=$('whoami');
 // 안산 날씨 (Open-Meteo)
 let wx=null,wxAt=0;
 const wxIcon=c=>c===0?'☀️':c<=2?'🌤️':c===3?'☁️':c<=48?'🌫️':c<=57?'🌦️':c<=67||(c>=80&&c<=82)?'🌧️':c<=77||c===85||c===86?'🌨️':'⛈️';
-const wxHtml=()=>wx?`<span style="display:grid;justify-items:center;line-height:1.15"><span style="font-size:20px" role="img" aria-label="오늘 날씨">${wxIcon(wx.code)}</span><small style="color:var(--ink);font-size:12px;font-weight:700">${Math.round(wx.temp)}°C</small></span>`:'';
+const wxHtml=()=>wx?`<span style="margin:4px 6px 0 auto;display:grid;justify-items:center;line-height:1.15"><span style="font-size:20px" role="img" aria-label="오늘 날씨">${wxIcon(wx.code)}</span><small style="color:var(--ink);font-size:12px;font-weight:700">${Math.round(wx.temp)}°C</small></span>`:'';
 async function loadWx(){if(Date.now()-wxAt<6e5)return;wxAt=Date.now();
  try{const j=await(await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.3219&longitude=126.8309&current=temperature_2m&daily=weather_code&forecast_days=1&timezone=Asia%2FSeoul',{cache:'no-store'})).json();
   wx={temp:j.current.temperature_2m,code:j.daily.weather_code[0]};if(Number.isFinite(wx.temp))drawCal();else wx=null}catch(e){wxAt=0}}
