@@ -61,6 +61,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .nx{font-size:12px;color:#8f939c;text-align:right;line-height:1.4;margin-bottom:4px}.soon{border-top:2px dotted #d8e85a;margin-top:6px;padding-top:4px;color:#f4f6ff}</style>
 <style>.mhead{display:flex;align-items:center;justify-content:center;gap:14px}.mhead h1{font-size:22px;white-space:nowrap}body .mhead button{width:40px;height:40px;padding:0;font-size:22px;line-height:1}.mtools{display:flex;justify-content:flex-end;align-items:flex-start;gap:6px;margin-top:10px}.led .nx{font-size:11px}</style>
 <style>.mhead{justify-content:flex-start;gap:8px}.mhead h1{font-size:21px;min-width:6.6em;text-align:center}body .mhead button{width:34px;height:34px;font-size:19px}.mwx{margin-left:auto}.mwx>span{margin:0!important}.mtools{display:block;margin-top:10px}body .mtools .pens{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}body .pens button{flex-direction:column;justify-content:center;gap:4px!important;padding:8px 2px!important;font-size:11.5px!important;border-radius:14px}.lr.tr{grid-template-columns:minmax(0,1.25fr) minmax(0,1.15fr) 5em!important}</style>
+<style>body #sheets button{white-space:normal;word-break:break-all;overflow:hidden}#memo{width:100%;margin-top:12px;background:#1c1d21;color:var(--ink);border:0;border-radius:18px;padding:14px;font-family:inherit;line-height:1.6}</style>
 </head><body><div id="login"><div id="dd"><span id="dd1"></span><span id="dd2"></span></div><input id="em" type="email" placeholder="이메일" autocomplete="username"><input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password"><button class="on" id="go">들어가기</button><small id="lmsg"></small></div><main><nav id="sheets" role="tablist"></nav><div id="empty" class="box sub" hidden></div><div id="y26" hidden><h1>2026</h1><div id="gv" style="margin-top:10px"></div></div><div id="y27" hidden><h1>2027</h1><div id="gv27" style="margin-top:10px"></div></div><div id="cal" hidden></div><div id="wed" hidden><h1>웨딩 준비</h1><div id="wedv"></div><div id="planv"></div></div><div id="home" hidden><h1>거주 일정</h1><div id="homev"></div></div><div id="ed" hidden></div>
 <style>.cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}.col h3{color:#111;border-radius:12px;padding:8px;margin:10px 0 4px;text-align:center;font-size:15px}
 .it{display:block;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid #2b2d33;padding:8px 4px;font-weight:400;font-size:13px;overflow-wrap:anywhere}.it b{display:block;text-align:right;font-size:14px}
@@ -79,7 +80,7 @@ button.on,#sheets button[aria-selected=true]{background:linear-gradient(180deg,#
 #sheets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;overflow:visible;padding:8px}#sheets button{border-radius:14px;margin:0;padding:9px 1px;font-size:12px;letter-spacing:-.3px;white-space:nowrap}
 .it,.del{-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}.it{border-radius:0;border-bottom:1px solid #2b2d33}
 .box{box-shadow:inset 0 1px 0 #ffffff14}
-#ed{background:#26272dcc;-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}</style><div id="trips" hidden></div><div id="khh">
+#ed{background:#26272dcc;-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}</style><div id="custom" hidden></div><div id="trips" hidden></div><div id="khh">
 <div class="f"><h1 id="title" style="font-size:18px;line-height:1.4"></h1></div>
 <div class="f" style="justify-content:flex-end;margin-top:8px"><span class="box sub" id="live" style="margin:0;padding:10px 16px">연결 중…</span><button data-a="set">⚙️ 설정</button></div>
 <div class="sub" style="text-align:right;margin-top:6px"></div>
@@ -208,10 +209,33 @@ render();
   for(const n of ['entries','plans'])db.collection(n+sfx).onSnapshot(s=>upd(k,{[n]:s.docs.map(d=>({...d.data(),id:d.id}))}),fail)}
 })();
 const SHEETS=['여행','2026','거주','웨딩준비','신혼여행','자산','부동산','상하이여행','다카마쓰여행','2027','달력','Wedding Day'];
-function openSheet(i){$('ed').hidden=true;$('sheets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',+b.dataset.sheet===i));
- $('khh').hidden=true;$('trips').hidden=i!==0;if(i===0)drawTrips();$('empty').hidden=i===0||i===1||i===2||i===3||i===9||i===10;$('cal').hidden=i!==10;if(i===10)drawCal();$('y27').hidden=i!==9;$('y26').hidden=i!==1;$('wed').hidden=i!==3;$('home').hidden=i!==2;$('empty').textContent=SHEETS[i]+' 탭은 아직 비어 있어요.';document.body.style.minHeight='';scrollTo(0,0)}
-$('sheets').innerHTML=[10,9,1,3,4,5,6,2,0,11].map(i=>`<button role="tab" data-sheet="${i}">${i===11?'Wedding<br>Day':SHEETS[i]}</button>`).join('');
-$('sheets').onclick=e=>{const b=e.target.closest('button');if(b)openSheet(+b.dataset.sheet)};
+function openSheet(i){$('ed').hidden=true;$('sheets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.sheet===String(i)));curTab=i;openCustom(i);
+ $('khh').hidden=true;$('trips').hidden=i!==0;if(i===0)drawTrips();$('empty').hidden=typeof i==='string'||i===0||i===1||i===2||i===3||i===9||i===10;$('cal').hidden=i!==10;if(i===10)drawCal();$('y27').hidden=i!==9;$('y26').hidden=i!==1;$('wed').hidden=i!==3;$('home').hidden=i!==2;$('empty').textContent=tabName(i)+' 탭은 아직 비어 있어요.';document.body.style.minHeight='';scrollTo(0,0)}
+// 상단 탭: 선택된 탭을 한 번 더 누르면 새 탭·이름 수정·삭제
+const DEFTABS=[10,9,1,3,4,5,6,2,0,11];let TABS=null,curTab=10,memoOff=null;
+const tabList=()=>TABS||DEFTABS.map(i=>({i,n:SHEETS[i]}));
+const tabName=i=>(tabList().find(t=>String(t.i)===String(i))||{}).n||SHEETS[i]||'';
+function renderTabs(){$('sheets').innerHTML=tabList().map(t=>`<button role="tab" data-sheet="${esc(t.i)}" aria-selected="${String(t.i)===String(curTab)}">${t.n==='Wedding Day'?'Wedding<br>Day':esc(t.n)}</button>`).join('')}
+$('sheets').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.sheet,i=/^\d+$/.test(v)?+v:v;if(String(i)===String(curTab))tabMenu(i);else openSheet(i)};
+function saveTabs(items){TABS=items;renderTabs();if(db)firebase.firestore().doc('meta/tabs').set({items}).catch(fail)}
+function tabMenu(i){if(!ready)return;const ed=$('ed'),l=tabList(),hidden=DEFTABS.filter(d=>!l.some(t=>t.i===d));ed.classList.remove('min');
+ ed.innerHTML=`<b style="text-align:center">${esc(tabName(i))}</b><button class="on" id="tbNew">새 탭 만들기</button><button id="tbRen">이름 수정</button><button id="tbDel" style="color:#ff8a70">삭제</button>${hidden.map(d=>`<button data-back="${d}">‘${esc(SHEETS[d])}’ 탭 되살리기</button>`).join('')}<button id="tbX">닫기</button>`;
+ ed.hidden=false;
+ const ask=(val,done)=>{ed.innerHTML=`<input id="tbName" maxlength="12" placeholder="탭 이름" aria-label="탭 이름" value="${esc(val)}"><div style="display:flex;gap:8px"><button class="on" style="flex:1" id="tbOk">저장</button><button id="tbX">닫기</button></div>`;
+  $('tbX').onclick=()=>ed.hidden=true;$('tbOk').onclick=()=>{const n=$('tbName').value.trim();if(n){ed.hidden=true;done(n)}}};
+ $('tbX').onclick=()=>ed.hidden=true;
+ $('tbNew').onclick=()=>ask('',n=>{const id='c'+Date.now().toString(36);saveTabs([...tabList(),{i:id,n}]);openSheet(id)});
+ $('tbRen').onclick=()=>ask(tabName(i),n=>saveTabs(tabList().map(t=>t.i===i?{i,n}:t)));
+ $('tbDel').onclick=()=>{if(l.length<2||!confirm(`‘${tabName(i)}’ 탭을 삭제할까요?`))return;ed.hidden=true;const rest=l.filter(t=>t.i!==i);saveTabs(rest);if(typeof i==='string')firebase.firestore().doc('memo/'+i).delete().catch(fail);openSheet(rest[0].i)};
+ ed.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const d=+b.dataset.back;ed.hidden=true;saveTabs([...tabList(),{i:d,n:SHEETS[d]}]);openSheet(d)})}
+// 새로 만든 탭은 메모장
+function openCustom(i){if(memoOff){memoOff();memoOff=null}const box=$('custom'),on=typeof i==='string';box.hidden=!on;if(!on)return;
+ box.innerHTML=`<h1>${esc(tabName(i))}</h1><textarea id="memo" rows="14" placeholder="불러오는 중…" aria-label="메모" disabled></textarea><button class="on" id="memoSave" style="width:100%;margin-top:10px">저장</button><small id="memoMsg"></small>`;
+ if(!db)return;const ref=firebase.firestore().doc('memo/'+i),t=$('memo');let dirty=false;t.oninput=()=>{dirty=true;$('memoMsg').textContent='저장 전'};
+ memoOff=ref.onSnapshot(s=>{if(!dirty)t.value=s.exists?s.data().t:'';t.disabled=false;t.placeholder='내용을 적어 주세요'},fail);
+ $('memoSave').onclick=()=>{if(t.disabled)return;ref.set({t:t.value}).then(()=>{dirty=false;$('memoMsg').textContent='저장했어요'}).catch(fail)}}
+function initTabs(){firebase.firestore().doc('meta/tabs').onSnapshot(s=>{if(s.exists){TABS=s.data().items;renderTabs()}},()=>{})}
+renderTabs();
 const SEED={wedding:[],home:[]};
 SEED.plan=[];
 SEED.gantt=[];
@@ -398,7 +422,7 @@ const wxHtml=()=>wx?`<span style="margin:4px 6px 0 auto;display:grid;justify-ite
 async function loadWx(){if(Date.now()-wxAt<6e5)return;wxAt=Date.now();
  try{const j=await(await fetch('https://api.open-meteo.com/v1/forecast?latitude=37.3219&longitude=126.8309&current=temperature_2m&daily=weather_code&forecast_days=1&timezone=Asia%2FSeoul',{cache:'no-store'})).json();
   wx={temp:j.current.temperature_2m,code:j.daily.weather_code[0]};if(Number.isFinite(wx.temp))drawCal();else wx=null}catch(e){wxAt=0}}
-function initSheets(){firebase.firestore().doc('seen/all').onSnapshot(s=>{seen=s.exists?s.data():{};decorate()},()=>{});initSub();initLodge();initCal();for(const [k,p] of [['khh','sheet/tickets'],['tak','sheet/tickets_tak'],['sha','sheet/tickets_sha']])db.doc(p).onSnapshot(s=>{TK[k]=s.exists?s.data():null;drawTickets()},fail);for(const k in SH){if(!db){SH[k].items=get('sheet_'+k)||SEED[k];SH[k].ready=true;continue}
+function initSheets(){initTabs();firebase.firestore().doc('seen/all').onSnapshot(s=>{seen=s.exists?s.data():{};decorate()},()=>{});initSub();initLodge();initCal();for(const [k,p] of [['khh','sheet/tickets'],['tak','sheet/tickets_tak'],['sha','sheet/tickets_sha']])db.doc(p).onSnapshot(s=>{TK[k]=s.exists?s.data():null;drawTickets()},fail);for(const k in SH){if(!db){SH[k].items=get('sheet_'+k)||SEED[k];SH[k].ready=true;continue}
  db.doc('sheet/'+k).onSnapshot(s=>{if(s.exists)SH[k].items=s.data().items;if(!s.metadata?.fromCache)SH[k].ready=true;drawSheets()},fail)}drawSheets()}
 function drawPlan(){const l=SH.plan.items,sum=a=>a.reduce((s,x)=>s+x.v,0),col={12:'#ff9b9b',1:'#ffff7d',2:'#b7b7ff'};
  $('planv').innerHTML=`<h3 style="background:#ffff7d;color:#111;text-align:center;border-radius:12px;padding:8px;margin:20px 0 0">지출 예정액</h3>`+[...new Set(l.map(x=>x.m))].sort((a,b)=>a%12-b%12).map(m=>{const g=l.filter(x=>x.m===m);return `<div class="f" style="color:#111;background:${col[m]||'#d6d7dc'};border-radius:10px;padding:6px 12px;margin-top:8px"><b>${m}월</b><b>${won(sum(g))}</b></div>`+g.map(x=>`<button class="it f" style="display:flex" data-e="plan" data-id="${esc(x.id)}"><span>${esc(x.n)}</span><b style="white-space:nowrap">${won(x.v)}</b></button>`).join('')}).join('')+`<button style="width:100%;margin-top:8px" data-e="plan">+ 예정 항목 추가</button><div class="box f"><span class="sub">TOTAL</span><b style="font-size:20px">${won(sum(l))}</b></div>`}
