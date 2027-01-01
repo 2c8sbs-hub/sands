@@ -63,6 +63,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <style>.mhead{justify-content:flex-start;gap:8px}.mhead h1{font-size:21px;min-width:6.6em;text-align:center}body .mhead button{width:34px;height:34px;font-size:19px}.mwx{margin-left:auto}.mwx>span{margin:0!important}.mtools{display:block;margin-top:10px}body .mtools .pens{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}body .pens button{flex-direction:column;justify-content:center;gap:4px!important;padding:8px 2px!important;font-size:11.5px!important;border-radius:14px}.lr.tr{grid-template-columns:minmax(0,1.25fr) minmax(0,1.15fr) 5em!important}</style>
 <style>body #sheets button{white-space:normal;word-break:break-all;overflow:hidden}#memo{width:100%;margin-top:12px;background:#1c1d21;color:var(--ink);border:0;border-radius:18px;padding:14px;font-family:inherit;line-height:1.6}</style>
 <style>#todo{display:grid;gap:22px;margin-top:14px}.td-row{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:8px;align-items:center}.td-row input[type=text]{width:100%;background:#1c1d21;color:var(--ink);border:0;border-radius:14px;padding:11px 14px}.td-row input[type=checkbox]{width:26px;height:26px;margin:0 auto;accent-color:#93ffc6}.td-row.done input[type=text]{text-decoration:line-through;opacity:.55}</style>
+<style>body .yr{grid-template-columns:58px minmax(0,1fr)}.td-row{background:#1c1d21;border-radius:20px;padding:6px 10px 6px 4px;box-shadow:inset 1px 1px 1px -.5px #ffffff59,inset -1px -1px 1px -.5px #ffffff2e}.td-row textarea{width:100%;background:none;color:var(--ink);border:0;padding:10px 12px;font-family:inherit;font-weight:600;line-height:1.4;resize:none;overflow:hidden;display:block}.td-row.done textarea{text-decoration:line-through;opacity:.55}#todo .yl b{font-size:17px}</style>
 </head><body><div id="login"><div id="dd"><span id="dd1"></span><span id="dd2"></span></div><input id="em" type="email" placeholder="이메일" autocomplete="username"><input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password"><button class="on" id="go">들어가기</button><small id="lmsg"></small></div><main><nav id="sheets" role="tablist"></nav><div id="empty" class="box sub" hidden></div><div id="y26" hidden><h1>2026</h1><div id="gv" style="margin-top:10px"></div></div><div id="y27" hidden><h1>2027</h1><div id="gv27" style="margin-top:10px"></div></div><div id="cal" hidden></div><div id="wed" hidden><h1>웨딩 준비</h1><div id="wedv"></div><div id="planv"></div></div><div id="home" hidden><h1>거주 일정</h1><div id="homev"></div></div><div id="ed" hidden></div>
 <style>.cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}.col h3{color:#111;border-radius:12px;padding:8px;margin:10px 0 4px;text-align:center;font-size:15px}
 .it{display:block;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid #2b2d33;padding:8px 4px;font-weight:400;font-size:13px;overflow-wrap:anywhere}.it b{display:block;text-align:right;font-size:14px}
@@ -211,7 +212,7 @@ render();
 })();
 const SHEETS=['여행','2026','거주','웨딩준비','신혼여행','자산','부동산','상하이여행','다카마쓰여행','2027','달력','Wedding Day'];
 function openSheet(i){$('ed').hidden=true;$('sheets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.sheet===String(i)));curTab=i;openCustom(i);
- $('khh').hidden=true;$('trips').hidden=i!==0;if(i===0)drawTrips();$('empty').hidden=typeof i==='string'||i===0||i===1||i===2||i===3||i===9||i===10;$('cal').hidden=i!==10;if(i===10)drawCal();$('y27').hidden=i!==9;$('y26').hidden=i!==1;$('wed').hidden=i!==3;$('home').hidden=i!==2;$('empty').textContent=tabName(i)+' 탭은 아직 비어 있어요.';document.body.style.minHeight='';scrollTo(0,0)}
+ $('khh').hidden=true;$('trips').hidden=i!==0;if(i===0)drawTrips();$('empty').hidden=typeof i==='string'||isTodo(i)||i===0||i===1||i===2||i===3||i===9||i===10;$('cal').hidden=i!==10;if(i===10)drawCal();$('y27').hidden=i!==9;$('y26').hidden=i!==1;$('wed').hidden=i!==3;$('home').hidden=i!==2;$('empty').textContent=tabName(i)+' 탭은 아직 비어 있어요.';document.body.style.minHeight='';scrollTo(0,0)}
 // 상단 탭: 선택된 탭을 한 번 더 누르면 새 탭·이름 수정·삭제
 const DEFTABS=[10,9,1,3,4,5,6,2,0,11];let TABS=null,curTab=10,memoOff=null;
 const tabList=()=>TABS||DEFTABS.map(i=>({i,n:SHEETS[i]}));
@@ -226,12 +227,13 @@ function tabMenu(i){if(!ready)return;const ed=$('ed'),l=tabList(),hidden=DEFTABS
   $('tbX').onclick=()=>ed.hidden=true;$('tbOk').onclick=()=>{const n=$('tbName').value.trim();if(n){ed.hidden=true;done(n)}}};
  $('tbX').onclick=()=>ed.hidden=true;
  $('tbNew').onclick=()=>ask('',n=>{const id='c'+Date.now().toString(36);saveTabs([...tabList(),{i:id,n}]);openSheet(id)});
- $('tbRen').onclick=()=>ask(tabName(i),n=>saveTabs(tabList().map(t=>t.i===i?{i,n}:t)));
+ $('tbRen').onclick=()=>ask(tabName(i),n=>{saveTabs(tabList().map(t=>t.i===i?{i,n}:t));openSheet(i)});
  $('tbDel').onclick=()=>{if(l.length<2||!confirm(`‘${tabName(i)}’ 탭을 삭제할까요?`))return;ed.hidden=true;const rest=l.filter(t=>t.i!==i);saveTabs(rest);if(typeof i==='string')firebase.firestore().doc('memo/'+i).delete().catch(fail);openSheet(rest[0].i)};
  ed.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const d=+b.dataset.back;ed.hidden=true;saveTabs([...tabList(),{i:d,n:SHEETS[d]}]);openSheet(d)})}
 // 새로 만든 탭은 메모장
-function openCustom(i){if(memoOff){memoOff();memoOff=null}const box=$('custom'),on=typeof i==='string';box.hidden=!on;if(!on)return;
- if(tabName(i).replace(/[\s-]/g,'').toLowerCase()==='todo')return openTodo(i);
+const isTodo=i=>tabName(i).replace(/[\s-]/g,'').toLowerCase()==='todo';
+function openCustom(i){if(memoOff){memoOff();memoOff=null}const box=$('custom'),on=typeof i==='string'||isTodo(i);box.hidden=!on;if(!on)return;
+ if(isTodo(i))return openTodo(i);
  box.innerHTML=`<h1>${esc(tabName(i))}</h1><textarea id="memo" rows="14" placeholder="불러오는 중…" aria-label="메모" disabled></textarea><button class="on" id="memoSave" style="width:100%;margin-top:10px">저장</button><small id="memoMsg"></small>`;
  if(!db)return;const ref=firebase.firestore().doc('memo/'+i),t=$('memo');let dirty=false;t.oninput=()=>{dirty=true;$('memoMsg').textContent='저장 전'};
  memoOff=ref.onSnapshot(s=>{if(!dirty)t.value=s.exists?s.data().t:'';t.disabled=false;t.placeholder='내용을 적어 주세요'},fail);
@@ -240,7 +242,8 @@ function openCustom(i){if(memoOff){memoOff();memoOff=null}const box=$('custom'),
 function openTodo(i){const box=$('custom');box.innerHTML=`<h1>${esc(tabName(i))}</h1><div id="todo"><p class="sub">불러오는 중…</p></div>`;
  if(!db)return;const el=$('todo'),ref=db.doc('todo/'+i);let items=[],loaded=false,stale=false;
  const draw=()=>{const years=[...new Set(['2027','2026',...items.map(x=>x.y)])].sort().reverse();
-  el.innerHTML=years.map(y=>`<div class="yr"><div class="yl"><b>${esc(y)}</b></div><div class="yb">${items.filter(x=>x.y===y).map(x=>`<div class="td-row${x.d?' done':''}" data-id="${esc(x.id)}"><input type="text" data-t="${esc(x.id)}" value="${esc(x.t)}" aria-label="할 일"><input type="checkbox" data-c="${esc(x.id)}" ${x.d?'checked':''} aria-label="완료"></div>`).join('')}<div class="td-row"><input type="text" data-new="${esc(y)}" placeholder="+ 할 일 입력" aria-label="${esc(y)} 할 일 추가"><span></span></div></div></div>`).join('')};
+  el.innerHTML=years.map(y=>`<div class="yr"><div class="yl"><b>${esc(y)}</b></div><div class="yb">${items.filter(x=>x.y===y).map(x=>`<div class="td-row${x.d?' done':''}" data-id="${esc(x.id)}"><textarea rows="1" data-t="${esc(x.id)}" aria-label="할 일">${esc(x.t)}</textarea><input type="checkbox" data-c="${esc(x.id)}" ${x.d?'checked':''} aria-label="완료"></div>`).join('')}<div class="td-row"><textarea rows="1" data-new="${esc(y)}" placeholder="+ 할 일 입력" aria-label="${esc(y)} 할 일 추가"></textarea><span></span></div></div></div>`).join('');el.querySelectorAll('textarea').forEach(grow)};
+ const grow=t=>{if(!t.style)return;t.style.height='auto';t.style.height=t.scrollHeight+'px'};el.oninput=e=>{if(e.target.tagName==='TEXTAREA')grow(e.target)};
  const save=next=>{items=next;ref.set({items}).catch(fail);setTimeout(draw)};
  el.onchange=e=>{if(!loaded)return;const t=e.target,d=t.dataset,v=t.value.trim();
   if(d.new!==undefined){if(v)save([...items,{id:'d'+Date.now().toString(36),y:d.new,t:v,d:0}])}
@@ -248,7 +251,7 @@ function openTodo(i){const box=$('custom');box.innerHTML=`<h1>${esc(tabName(i))}
   else if(d.t)save(v?items.map(x=>x.id===d.t?{...x,t:v}:x):items.filter(x=>x.id!==d.t))};
  el.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)e.target.blur()};
  el.onfocusout=()=>setTimeout(()=>{if(stale&&!el.contains(document.activeElement)){stale=false;draw()}},200);
- memoOff=ref.onSnapshot(s=>{items=s.exists?s.data().items:[];loaded=true;if(el.contains(document.activeElement)&&document.activeElement.type==='text'&&document.activeElement.value)stale=true;else draw()},fail)}
+ memoOff=ref.onSnapshot(s=>{items=s.exists?s.data().items:[];loaded=true;if(el.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA'&&document.activeElement.value)stale=true;else draw()},fail)}
 function initTabs(){firebase.firestore().doc('meta/tabs').onSnapshot(s=>{if(s.exists){TABS=s.data().items;renderTabs()}},()=>{})}
 renderTabs();
 const SEED={wedding:[],home:[]};
